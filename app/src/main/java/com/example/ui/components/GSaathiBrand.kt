@@ -1,7 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,15 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,46 +66,43 @@ import com.example.ui.theme.LocalGSaathiColors
 @Composable
 fun GSaathiLogoIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 26.dp,
+    size: Dp = 32.dp,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val onPrimary = MaterialTheme.colorScheme.onPrimary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val desc = stringResource(R.string.cd_gsaathi_logo)
-
-    Canvas(
-        modifier = modifier
-            .size(size)
-            .semantics { contentDescription = desc }
+    Surface(
+        modifier = modifier.height(size),
+        shape = RoundedCornerShape(10.dp),
+        color = Color.White,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        val scale = this.size.width / 32f
-        drawRoundRect(
-            color = primary,
-            cornerRadius = CornerRadius(10f * scale, 10f * scale),
+        Image(
+            painter = painterResource(id = R.drawable.gsaathi_banner_logo),
+            contentDescription = stringResource(R.string.cd_gsaathi_logo),
+            contentScale = ContentScale.FillHeight,
+            modifier = Modifier
+                .height(size)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         )
-        // G arc + horizontal bar matching SVG viewBox 32x32
-        val strokeWidth = 3.6f * scale
-        val inset = 9.3f * scale
-        drawArc(
-            color = onPrimary,
-            startAngle = -35f,
-            sweepAngle = -290f,
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = Size(this.size.width - inset * 2f, this.size.height - inset * 2f),
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-        )
-        drawLine(
-            color = onPrimary,
-            start = Offset(16.2f * scale, 16.5f * scale),
-            end = Offset(22.8f * scale, 16.5f * scale),
-            strokeWidth = strokeWidth,
-            cap = StrokeCap.Round,
-        )
-        drawCircle(
-            color = secondary,
-            radius = 2.6f * scale,
-            center = Offset(22.5f * scale, 9.5f * scale),
+    }
+}
+
+@Composable
+fun GSaathiHeroLogo(
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 2.dp,
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.gsaathi_banner_logo),
+            contentDescription = stringResource(R.string.cd_gsaathi_logo),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .height(92.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
 }
@@ -121,41 +113,22 @@ fun GSaathiSparkleSymbol(
     containerSize: Dp = 64.dp,
     iconSize: Dp = 36.dp,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val desc = stringResource(R.string.cd_gsaathi_sparkle)
-
     Surface(
         modifier = modifier.size(containerSize),
-        shape = MaterialTheme.shapes.large, // 20.dp rounded-lg
-        color = MaterialTheme.colorScheme.primaryContainer,
-        tonalElevation = 1.dp,
+        shape = RoundedCornerShape(12.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Canvas(
-                modifier = Modifier
-                    .size(iconSize)
-                    .semantics { contentDescription = desc }
-            ) {
-                val s = this.size.width / 36f
-                val starPath = Path().apply {
-                    moveTo(18f * s, 4f * s)
-                    lineTo(20.8f * s, 13.2f * s)
-                    lineTo(30f * s, 16f * s)
-                    lineTo(20.8f * s, 18.8f * s)
-                    lineTo(18f * s, 28f * s)
-                    lineTo(15.2f * s, 18.8f * s)
-                    lineTo(6f * s, 16f * s)
-                    lineTo(15.2f * s, 13.2f * s)
-                    close()
-                }
-                drawPath(path = starPath, color = primary)
-                drawCircle(
-                    color = secondary,
-                    radius = 2.5f * s,
-                    center = Offset(28f * s, 8f * s),
-                )
-            }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(4.dp),
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.gsaathi_banner_logo),
+                contentDescription = stringResource(R.string.cd_gsaathi_sparkle),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(iconSize + 8.dp),
+            )
         }
     }
 }

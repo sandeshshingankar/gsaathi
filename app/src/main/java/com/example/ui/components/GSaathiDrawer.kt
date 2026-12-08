@@ -87,7 +87,7 @@ fun GSaathiDrawerContent(
                 .fillMaxHeight()
                 .padding(top = 12.dp),
         ) {
-            // Header: GSaathi Logo + Name + Close X
+            // Header: GSaathi Logo + Close X
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -95,17 +95,7 @@ fun GSaathiDrawerContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    GSaathiLogoIcon(size = 28.dp)
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                GSaathiLogoIcon(size = 38.dp)
                 IconButton(
                     onClick = onCloseDrawer,
                     modifier = Modifier

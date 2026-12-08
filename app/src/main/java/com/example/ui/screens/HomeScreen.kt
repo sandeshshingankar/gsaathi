@@ -44,8 +44,8 @@ import com.example.R
 import com.example.data.model.AttachmentItem
 import com.example.data.model.UserProfile
 import com.example.ui.components.BottomComposer
+import com.example.ui.components.GSaathiHeroLogo
 import com.example.ui.components.GSaathiLogoIcon
-import com.example.ui.components.GSaathiSparkleSymbol
 import com.example.ui.components.UserInitialsAvatar
 import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.LocalGSaathiColors
@@ -112,23 +112,25 @@ fun HomeScreen(
                     .widthIn(max = 600.dp)
                     .padding(horizontal = 16.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(32.dp),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                // Greeting & AI Symbol
+                // Brand Logo & Personalized Greeting
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    GSaathiSparkleSymbol(
-                        containerSize = 64.dp,
-                        iconSize = 36.dp,
-                    )
+                    GSaathiHeroLogo()
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        val greetingPrefix = when (userProfile.interfaceLanguage) {
+                            com.example.data.model.InterfaceLanguage.ENGLISH -> "Hello"
+                            com.example.data.model.InterfaceLanguage.MARATHI -> "नमस्कार"
+                            com.example.data.model.InterfaceLanguage.HINDI -> "नमस्ते"
+                        }
                         Text(
-                            text = strings.greetingTitle,
+                            text = "$greetingPrefix, ${userProfile.fullName}!",
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = DevanagariFontFamily,
                             ),
@@ -229,7 +231,7 @@ private fun HomeTopAppBar(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 IconButton(
                     onClick = onOpenDrawer,
@@ -243,17 +245,7 @@ private fun HomeTopAppBar(
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    GSaathiLogoIcon(size = 26.dp)
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+                GSaathiLogoIcon(size = 34.dp)
             }
 
             Row(

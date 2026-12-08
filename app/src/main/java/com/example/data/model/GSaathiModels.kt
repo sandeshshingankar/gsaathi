@@ -20,7 +20,7 @@ enum class ThemePreference(val label: String) {
 }
 
 data class UserProfile(
-    val fullName: String = "Sandesh Shingankar",
+    val fullName: String = "Sandesh",
     val phoneNumber: String = "+91 98234 56410",
     val location: String = "Pune, Maharashtra",
     val occupation: String = "Student / Citizen",

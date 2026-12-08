@@ -39,7 +39,7 @@ class UserPreferencesRepository(private val context: Context) {
         val replyLangName = prefs[Keys.REPLY_LANGUAGE] ?: AppLanguage.AUTO.name
         val themeName = prefs[Keys.THEME] ?: ThemePreference.LIGHT.name
         UserProfile(
-            fullName = prefs[Keys.FULL_NAME] ?: "Sandesh Shingankar",
+            fullName = prefs[Keys.FULL_NAME] ?: "Sandesh",
             phoneNumber = prefs[Keys.PHONE_NUMBER] ?: "+91 98234 56410",
             location = prefs[Keys.LOCATION] ?: "Pune, Maharashtra",
             occupation = prefs[Keys.OCCUPATION] ?: "Student / Citizen",
@@ -75,7 +75,7 @@ class UserPreferencesRepository(private val context: Context) {
         category: String,
     ) {
         context.dataStore.edit { prefs ->
-            prefs[Keys.FULL_NAME] = fullName.trim().ifEmpty { "Sandesh Shingankar" }
+            prefs[Keys.FULL_NAME] = fullName.trim().ifEmpty { "Sandesh" }
             prefs[Keys.PHONE_NUMBER] = phoneNumber.trim().ifEmpty { "+91 98234 56410" }
             prefs[Keys.LOCATION] = location.trim().ifEmpty { "Pune, Maharashtra" }
             prefs[Keys.OCCUPATION] = occupation.trim().ifEmpty { "Citizen" }
