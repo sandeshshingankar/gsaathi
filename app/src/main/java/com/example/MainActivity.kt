@@ -13,10 +13,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
@@ -90,6 +96,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
     val composerText by viewModel.composerText.collectAsStateWithLifecycle()
     val pendingAttachment by viewModel.pendingAttachment.collectAsStateWithLifecycle()
     val streamState by viewModel.streamState.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
 
     val strings = remember(userProfile.interfaceLanguage) {
         localizedStringsFor(userProfile.interfaceLanguage)
@@ -168,7 +175,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, userProfile.preferredReplyLanguage.localeTag)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak in English, मराठी or हिंदी")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, strings.voicePromptText)
         }
         if (intent.resolveActivity(context.packageManager) != null) {
             speechLauncher.launch(intent)
@@ -189,7 +196,10 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
 
     val isGenerating = streamState is AiChatUiState.Loading || streamState is AiChatUiState.Streaming
 
-    GSaathiTheme(darkTheme = isDarkTheme) {
+    GSaathiTheme(
+        darkTheme = isDarkTheme,
+        interfaceLanguage = userProfile.interfaceLanguage,
+    ) {
         ModalNavigationDrawer(
             drawerState = drawerState,
             gesturesEnabled = currentRoute == GSaathiRoutes.HOME || currentRoute == GSaathiRoutes.CONVERSATION,
@@ -197,6 +207,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                 GSaathiDrawerContent(
                     userProfile = userProfile,
                     strings = strings,
+                    currentRoute = currentRoute,
                     searchQuery = drawerSearchQuery,
                     conversations = conversations,
                     documentCount = documents.size,
@@ -231,7 +242,8 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                             launchSingleTop = true
                         }
                     },
-                    onDeleteConversation = { id -> viewModel.deleteConversation(id) },
+                    onRenameConversation = viewModel::renameConversation,
+                    onDeleteConversation = viewModel::deleteConversation,
                     onOpenProfile = {
                         scope.launch { drawerState.close() }
                         navController.navigate(GSaathiRoutes.PROFILE) {
@@ -244,11 +256,30 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
             NavHost(
                 navController = navController,
                 startDestination = GSaathiRoutes.HOME,
+                enterTransition = {
+                    fadeIn(animationSpec = tween(220)) + slideInHorizontally(
+                        animationSpec = tween(240),
+                        initialOffsetX = { fullWidth -> fullWidth / 10 },
+                    )
+                },
+                exitTransition = {
+                    fadeOut(animationSpec = tween(180))
+                },
+                popEnterTransition = {
+                    fadeIn(animationSpec = tween(200))
+                },
+                popExitTransition = {
+                    fadeOut(animationSpec = tween(180)) + slideOutHorizontally(
+                        animationSpec = tween(220),
+                        targetOffsetX = { fullWidth -> fullWidth / 10 },
+                    )
+                },
             ) {
                 composable(GSaathiRoutes.HOME) {
                     HomeScreen(
                         userProfile = userProfile,
                         strings = strings,
+                        isOnline = isOnline,
                         composerText = composerText,
                         pendingAttachment = pendingAttachment,
                         isGenerating = isGenerating,
@@ -275,6 +306,8 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                         messages = activeMessages,
                         savedSchemes = savedSchemes,
                         userProfile = userProfile,
+                        strings = strings,
+                        isOnline = isOnline,
                         streamState = streamState,
                         isLiveAiEnabled = viewModel.isLiveAiEnabled,
                         composerText = composerText,
@@ -306,6 +339,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                                 category = activeConversation?.categoryTag ?: "Scheme",
                             )
                         },
+                        onRetryClick = viewModel::retryLastPrompt,
                         onDismissError = viewModel::dismissError,
                     )
                 }
@@ -329,7 +363,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                             sendAndOpenConversation(prompt)
                         },
                         onRemoveSavedScheme = viewModel::removeSavedScheme,
-                        onLogout = viewModel::logoutAndReset,
+                        onResetPreferences = viewModel::resetDisplayPreferences,
                     )
                 }
 
@@ -352,9 +386,15 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                         documents = documents,
                         strings = strings,
                         onBack = { navController.popBackStack() },
-                        onAddDocumentClick = {
+                        onUploadDocumentClick = {
                             attachmentIsForDocumentsVault = true
                             showAttachmentSheet = true
+                        },
+                        onScanPhotoClick = {
+                            attachmentIsForDocumentsVault = true
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
                         },
                         onCheckEligibilityWithDoc = { doc ->
                             viewModel.startNewChat()
@@ -394,6 +434,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
 
         if (showAttachmentSheet) {
             AttachmentPickerSheet(
+                strings = strings,
                 onDismiss = { showAttachmentSheet = false },
                 onPickPhoto = {
                     photoPickerLauncher.launch(
@@ -409,11 +450,11 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
         if (showVoiceFallbackDialog) {
             AlertDialog(
                 onDismissRequest = { showVoiceFallbackDialog = false },
-                title = { Text("Voice Input") },
+                title = { Text(strings.voiceInputTitle) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Speech recognition service is unavailable on this device. Tap a quick spoken query in English, मराठी, or हिंदी:",
+                            text = strings.voiceUnavailableHint,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         val quickSamples = listOf(
@@ -427,7 +468,9 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                                     viewModel.onComposerTextChanged(sample)
                                     showVoiceFallbackDialog = false
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp),
                             ) {
                                 Text(
                                     text = sample,
@@ -440,8 +483,11 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { showVoiceFallbackDialog = false }) {
-                        Text("Close")
+                    TextButton(
+                        onClick = { showVoiceFallbackDialog = false },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(strings.close)
                     }
                 },
             )

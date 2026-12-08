@@ -2,102 +2,101 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Civic Tricolor + Deep Navy Light Palette (from GSaathi color mockup)
-val DeepCivicNavy = Color(0xFF0A366B)
-val CivicBlue = Color(0xFF1557B0)
-val CivicGreen = Color(0xFF1B7A24)
-val CivicSaffron = Color(0xFFEA6C00)
-val CivicViolet = Color(0xFF6D28D9)
+// Proposed Production Palette
+val PrimaryNavy = Color(0xFF0A366B)
+val SecondaryTeal = Color(0xFF00695C)
+val SuccessGreen = Color(0xFF1B7A24)
+val WarningAmber = Color(0xFFB45309)
+val ErrorRed = Color(0xFFDC2626)
 
-val LightPrimary = Color(0xFF0A366B)
+// Light Theme Tokens
+val LightPrimary = PrimaryNavy
 val LightOnPrimary = Color(0xFFFFFFFF)
 val LightPrimaryContainer = Color(0xFFEBF2FC)
 val LightOnPrimaryContainer = Color(0xFF0A366B)
 
-val LightSecondary = Color(0xFF1B7A24)
+val LightSecondary = SecondaryTeal
 val LightOnSecondary = Color(0xFFFFFFFF)
-val LightSecondaryContainer = Color(0xFFEAF6EA)
-val LightOnSecondaryContainer = Color(0xFF0F5115)
+val LightSecondaryContainer = Color(0xFFE6F4F1)
+val LightOnSecondaryContainer = Color(0xFF004D43)
 
-val LightTertiary = Color(0xFFEA6C00)
+val LightTertiary = PrimaryNavy
 val LightOnTertiary = Color(0xFFFFFFFF)
-val LightTertiaryContainer = Color(0xFFFFF1E3)
-val LightOnTertiaryContainer = Color(0xFF8C3D00)
-
-val LightVioletAccent = Color(0xFF6D28D9)
-val LightVioletContainer = Color(0xFFF3EAFF)
-val LightOnVioletContainer = Color(0xFF4C1D95)
+val LightTertiaryContainer = Color(0xFFEBF2FC)
+val LightOnTertiaryContainer = Color(0xFF0A366B)
 
 val LightBackground = Color(0xFFFAFBFD)
 val LightOnBackground = Color(0xFF0B1F3A)
 val LightSurface = Color(0xFFFFFFFF)
 val LightOnSurface = Color(0xFF0B1F3A)
-val LightSurfaceContainerLow = Color(0xFFF1F5FB)
-val LightSurfaceContainer = Color(0xFFE5ECF6)
-val LightSurfaceContainerHigh = Color(0xFFD5E0F0)
+val LightSurfaceContainerLow = Color(0xFFF3F6FA)
+val LightSurfaceContainer = Color(0xFFE8EEF7)
+val LightSurfaceContainerHigh = Color(0xFFDCE5F2)
 val LightOnSurfaceVariant = Color(0xFF334155)
 val LightSecondaryText = Color(0xFF52637A)
-val LightOutline = Color(0xFF94A3B8)
-val LightOutlineVariant = Color(0xFFDCE4F0)
+val LightOutline = Color(0xFF64748B)        // >= 4.5:1 on white for interactive borders
+val LightOutlineVariant = Color(0xFFD6E0EE) // Subtle card dividers
 
-val LightSuccess = Color(0xFF1B7A24)
+val LightUserChatBubble = Color(0xFFEBF2FC)
+val LightOnUserChatBubble = Color(0xFF0B1F3A)
+
+val LightSuccess = SuccessGreen
 val LightOnSuccess = Color(0xFFFFFFFF)
 val LightSuccessContainer = Color(0xFFEAF6EA)
 val LightOnSuccessContainer = Color(0xFF0F5115)
 
-val LightWarning = Color(0xFFEA6C00)
+val LightWarning = WarningAmber
 val LightOnWarning = Color(0xFFFFFFFF)
-val LightWarningContainer = Color(0xFFFFF1E3)
-val LightOnWarningContainer = Color(0xFF8C3D00)
+val LightWarningContainer = Color(0xFFFFF3E0)
+val LightOnWarningContainer = Color(0xFF78350F)
 
-val LightError = Color(0xFFDC2626)
+val LightError = ErrorRed
 val LightOnError = Color(0xFFFFFFFF)
 val LightErrorContainer = Color(0xFFFEE2E2)
 val LightOnErrorContainer = Color(0xFF7F1D1D)
 
-// Civic Navy Dark Palette
+// Dark Theme Tokens (Accessible WCAG AA parity)
 val DarkPrimary = Color(0xFF8BB8FF)
 val DarkOnPrimary = Color(0xFF06254D)
-val DarkPrimaryContainer = Color(0xFF143C70)
-val DarkOnPrimaryContainer = Color(0xFFD9E8FF)
+val DarkPrimaryContainer = Color(0xFF153661)
+val DarkOnPrimaryContainer = Color(0xFFEBF2FC)
 
-val DarkSecondary = Color(0xFF7CE089)
-val DarkOnSecondary = Color(0xFF00390E)
-val DarkSecondaryContainer = Color(0xFF12521C)
-val DarkOnSecondaryContainer = Color(0xFFC2F7C8)
+val DarkSecondary = Color(0xFF4FD1C5)
+val DarkOnSecondary = Color(0xFF00332C)
+val DarkSecondaryContainer = Color(0xFF0E4740)
+val DarkOnSecondaryContainer = Color(0xFFCFF7F2)
 
-val DarkTertiary = Color(0xFFFFB876)
-val DarkOnTertiary = Color(0xFF4A2100)
-val DarkTertiaryContainer = Color(0xFF6B3200)
-val DarkOnTertiaryContainer = Color(0xFFFFDCC0)
-
-val DarkVioletAccent = Color(0xFFC4B5FD)
-val DarkVioletContainer = Color(0xFF3B1E6E)
-val DarkOnVioletContainer = Color(0xFFEDE9FE)
+val DarkTertiary = Color(0xFF8BB8FF)
+val DarkOnTertiary = Color(0xFF06254D)
+val DarkTertiaryContainer = Color(0xFF153661)
+val DarkOnTertiaryContainer = Color(0xFFEBF2FC)
 
 val DarkBackground = Color(0xFF081224)
 val DarkOnBackground = Color(0xFFF1F5F9)
 val DarkSurface = Color(0xFF0F1D36)
 val DarkOnSurface = Color(0xFFF1F5F9)
-val DarkSurfaceContainerLow = Color(0xFF172847)
-val DarkSurfaceContainer = Color(0xFF1F3357)
-val DarkSurfaceContainerHigh = Color(0xFF2B416B)
+val DarkSurfaceContainerLow = Color(0xFF162745)
+val DarkSurfaceContainer = Color(0xFF1D3154)
+val DarkSurfaceContainerHigh = Color(0xFF28406B)
 val DarkOnSurfaceVariant = Color(0xFFCBD5E1)
-val DarkSecondaryText = Color(0xFF94A3B8)
-val DarkOutline = Color(0xFF64748B)
+val DarkSecondaryText = Color(0xFFA8B8CE)   // >= 7:1 on DarkSurface
+val DarkOutline = Color(0xFF94A3B8)         // >= 5.5:1 on DarkSurface
 val DarkOutlineVariant = Color(0xFF2B3F63)
+
+val DarkUserChatBubble = Color(0xFF153661)
+val DarkOnUserChatBubble = Color(0xFFF1F5F9)
 
 val DarkSuccess = Color(0xFF7CE089)
 val DarkOnSuccess = Color(0xFF00390E)
-val DarkSuccessContainer = Color(0xFF12521C)
+val DarkSuccessContainer = Color(0xFF124D1A)
 val DarkOnSuccessContainer = Color(0xFFC2F7C8)
 
-val DarkWarning = Color(0xFFFFB876)
-val DarkOnWarning = Color(0xFF4A2100)
-val DarkWarningContainer = Color(0xFF6B3200)
-val DarkOnWarningContainer = Color(0xFFFFDCC0)
+val DarkWarning = Color(0xFFFBBF24)
+val DarkOnWarning = Color(0xFF451A03)
+val DarkWarningContainer = Color(0xFF5C2D09)
+val DarkOnWarningContainer = Color(0xFFFEF3C7)
 
-val DarkError = Color(0xFFFFB4AB)
-val DarkOnError = Color(0xFF690005)
-val DarkErrorContainer = Color(0xFF93000B)
-val DarkOnErrorContainer = Color(0xFFFFDAD6)
+val DarkError = Color(0xFFFCA5A5)
+val DarkOnError = Color(0xFF5C0B0B)
+val DarkErrorContainer = Color(0xFF7F1D1D)
+val DarkOnErrorContainer = Color(0xFFFEE2E2)

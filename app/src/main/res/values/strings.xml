@@ -8,19 +8,19 @@
     <string name="prompt_apply">Help me apply for a scheme</string>
     <string name="composer_placeholder">Ask anything about government schemes…</string>
     <string name="composer_language_hint">Replies in English, मराठी &amp; हिंदी automatically</string>
-    <string name="cd_open_drawer">Open navigation drawer</string>
-    <string name="cd_new_chat">Start new chat</string>
+    <string name="cd_open_drawer">Open navigation menu</string>
+    <string name="cd_new_chat">Start a new chat</string>
     <string name="cd_open_profile">Open profile and settings</string>
-    <string name="cd_attach_document">Attach document</string>
-    <string name="cd_voice_input">Voice input</string>
+    <string name="cd_attach_document">Attach document or photo</string>
+    <string name="cd_voice_input">Start voice input</string>
     <string name="cd_send_message">Send message</string>
-    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_navigate_back">Go back</string>
     <string name="cd_gsaathi_logo">GSaathi logo</string>
-    <string name="cd_gsaathi_sparkle">GSaathi AI assistant emblem</string>
+    <string name="cd_gsaathi_symbol">GSaathi symbol</string>
     <string name="drawer_new_chat">New Chat</string>
     <string name="drawer_recent_chats">Recent Conversations</string>
     <string name="drawer_saved_schemes">Saved Schemes</string>
     <string name="drawer_no_chats">No conversations yet. Ask about a scholarship or scheme to begin.</string>
     <string name="profile_settings_title">Profile &amp; Settings</string>
-    <string name="ai_preview_notice">Sample preview mode: Firebase Terms of Service must be accepted in Firebase Console to enable live Gemini AI.</string>
+    <string name="ai_preview_notice">Preview mode: AI service is offline. Verify scheme rules on official portals.</string>
 </resources>

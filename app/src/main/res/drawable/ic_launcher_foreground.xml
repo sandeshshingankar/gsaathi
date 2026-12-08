@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/gsaathi_icon_foreground_1796756287169"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft translucent teal halo ring inside 66dp safe zone -->
+    <path
+        android:fillColor="#00695C"
+        android:fillAlpha="0.35"
+        android:pathData="M54,22 A32,32 0 1,0 86,54 A32,32 0 1,0 54,22 Z" />
+
+    <!-- Bold geometric 'G' emblem centered inside safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,29 C39.6,29 28,40.4 28,54.5 C28,68.6 39.6,80 54,80 C66.8,80 77.2,71.2 79.4,59.2 L79.8,56.8 L54,56.8 L54,64.8 L69.8,64.8 C67.1,69.6 61.1,72.4 54,72.4 C43.8,72.4 36.2,64.6 36.2,54.5 C36.2,44.4 43.8,36.6 54,36.6 C59.8,36.6 64.7,39.0 68.0,42.9 L74.2,37.1 C69.3,32.0 62.1,29 54,29 Z" />
+
+    <!-- Teal civic bar accent on G crossbar -->
+    <path
+        android:fillColor="#4FD1C5"
+        android:pathData="M54,56.8 L71.2,56.8 L69.5,64.8 L54,64.8 Z" />
+
+    <!-- 4-point guidance star at upper right of G -->
+    <path
+        android:fillColor="#EBF2FC"
+        android:pathData="M74.5,24 L76.6,30.2 L82.8,32.3 L76.6,34.4 L74.5,40.6 L72.4,34.4 L66.2,32.3 L72.4,30.2 Z" />
+</vector>

@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.InterfaceLanguage
 
 val InterFontFamily = FontFamily(
     Font(R.font.inter, FontWeight.Normal),
@@ -22,68 +23,91 @@ val DevanagariFontFamily = FontFamily(
     Font(R.font.noto_sans_devanagari, FontWeight.Bold),
 )
 
-val GSaathiTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.25).sp,
-    ),
-    headlineLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.2).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.1).sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 26.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 22.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-    ),
-)
+fun containsDevanagari(text: String): Boolean = text.any { it in '\u0900'..'\u097F' }
+
+fun fontFamilyForText(
+    text: String,
+    defaultLanguage: InterfaceLanguage = InterfaceLanguage.ENGLISH,
+): FontFamily {
+    return if (containsDevanagari(text) || defaultLanguage != InterfaceLanguage.ENGLISH) {
+        DevanagariFontFamily
+    } else {
+        InterFontFamily
+    }
+}
+
+fun gsaathiTypographyFor(language: InterfaceLanguage): Typography {
+    val activeFamily = when (language) {
+        InterfaceLanguage.ENGLISH -> InterFontFamily
+        InterfaceLanguage.MARATHI,
+        InterfaceLanguage.HINDI,
+        -> DevanagariFontFamily
+    }
+    return Typography(
+        displayLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 28.sp,
+            lineHeight = 36.sp,
+            letterSpacing = (-0.25).sp,
+        ),
+        headlineLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 24.sp,
+            lineHeight = 32.sp,
+            letterSpacing = (-0.2).sp,
+        ),
+        headlineMedium = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 20.sp,
+            lineHeight = 28.sp,
+            letterSpacing = (-0.1).sp,
+        ),
+        titleLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 18.sp,
+            lineHeight = 26.sp,
+        ),
+        titleMedium = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+        ),
+        bodyLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 16.sp,
+            lineHeight = 24.sp,
+        ),
+        bodyMedium = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 14.sp,
+            lineHeight = 22.sp,
+        ),
+        labelLarge = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        ),
+        labelMedium = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        ),
+        labelSmall = TextStyle(
+            fontFamily = activeFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+        ),
+    )
+}
+
+val GSaathiTypography = gsaathiTypographyFor(InterfaceLanguage.ENGLISH)

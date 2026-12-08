@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,21 +22,28 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,13 +60,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.model.AttachmentItem
 import com.example.data.model.ChatConversation
 import com.example.data.model.ChatMessage
@@ -66,10 +73,13 @@ import com.example.data.model.SavedScheme
 import com.example.data.model.UserProfile
 import com.example.ui.AiChatUiState
 import com.example.ui.components.BottomComposer
-import com.example.ui.components.GSaathiSparkleSymbol
+import com.example.ui.components.GSaathiSymbol
 import com.example.ui.components.UserInitialsAvatar
-import com.example.ui.theme.DevanagariFontFamily
+import com.example.ui.components.parseBoldAnnotatedText
 import com.example.ui.theme.LocalGSaathiColors
+import com.example.ui.theme.LocalGSaathiSpacing
+import com.example.ui.theme.LocalizedUiStrings
+import com.example.ui.theme.fontFamilyForText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -78,6 +88,8 @@ fun ActiveConversationScreen(
     messages: List<ChatMessage>,
     savedSchemes: List<SavedScheme>,
     userProfile: UserProfile,
+    strings: LocalizedUiStrings,
+    isOnline: Boolean,
     streamState: AiChatUiState,
     isLiveAiEnabled: Boolean,
     composerText: String,
@@ -92,6 +104,7 @@ fun ActiveConversationScreen(
     onSendClick: () -> Unit,
     onFollowUpClick: (String) -> Unit,
     onToggleSaveScheme: (name: String, summary: String) -> Unit,
+    onRetryClick: () -> Unit,
     onDismissError: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,10 +113,16 @@ fun ActiveConversationScreen(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     val extendedColors = LocalGSaathiColors.current
+    val spacing = LocalGSaathiSpacing.current
 
     LaunchedEffect(messages.size, streamState) {
         if (messages.isNotEmpty()) {
-            listState.animateScrollToItem(messages.lastIndex)
+            val target = if (streamState is AiChatUiState.Idle) {
+                messages.lastIndex
+            } else {
+                messages.size
+            }
+            listState.animateScrollToItem(target.coerceAtLeast(0))
         }
     }
 
@@ -138,43 +157,59 @@ fun ActiveConversationScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_navigate_back),
+                                contentDescription = strings.cdNavigateBack,
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         Column(modifier = Modifier.padding(horizontal = 4.dp)) {
                             Text(
-                                text = conversation?.title ?: stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleMedium,
+                                text = conversation?.title ?: strings.appName,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontFamily = fontFamilyForText(conversation?.title ?: strings.appName),
+                                ),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = conversation?.categoryTag ?: "Scheme Assistant",
+                                text = strings.schemeAssistantSubtitle,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = extendedColors.secondaryText,
+                                maxLines = 1,
                             )
                         }
                     }
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        OutlinedButton(
                             onClick = onNewChat,
                             modifier = Modifier
-                                .size(48.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("conversation_new_chat_button"),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.EditNote,
-                                contentDescription = stringResource(R.string.cd_new_chat),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = strings.newChat,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
                             )
                         }
                         UserInitialsAvatar(
                             initials = userProfile.initials,
-                            contentDescriptionText = stringResource(R.string.cd_open_profile),
+                            contentDescriptionText = strings.cdOpenProfile,
                             onClick = onOpenProfile,
+                            modifier = Modifier.testTag("conversation_profile_button"),
                         )
                     }
                 }
@@ -190,6 +225,7 @@ fun ActiveConversationScreen(
                 onVoiceClick = onVoiceClick,
                 onSendClick = onSendClick,
                 isGenerating = streamState is AiChatUiState.Loading || streamState is AiChatUiState.Streaming,
+                strings = strings,
             )
         },
     ) { innerPadding ->
@@ -199,31 +235,45 @@ fun ActiveConversationScreen(
                 .padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (!isLiveAiEnabled) {
+            if (!isOnline || !isLiveAiEnabled) {
+                val bannerTitle = if (!isOnline) strings.offlineBannerTitle else strings.previewModeBannerTitle
+                val bannerBody = if (!isOnline) strings.offlineBannerBody else strings.previewModeBannerBody
+                val bannerIcon = if (!isOnline) Icons.Outlined.CloudOff else Icons.Outlined.Info
+
                 Surface(
                     color = extendedColors.warningContainer,
-                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, extendedColors.warning.copy(alpha = 0.28f)),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 600.dp)
+                        .widthIn(max = spacing.contentMaxWidth)
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Info,
+                            imageVector = bannerIcon,
                             contentDescription = null,
                             tint = extendedColors.onWarningContainer,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier
+                                .padding(top = 2.dp)
+                                .size(18.dp),
                         )
-                        Text(
-                            text = stringResource(R.string.ai_preview_notice),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = extendedColors.onWarningContainer,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = bannerTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = extendedColors.onWarningContainer,
+                            )
+                            Text(
+                                text = bannerBody,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = extendedColors.onWarningContainer,
+                            )
+                        }
                     }
                 }
             }
@@ -233,35 +283,70 @@ fun ActiveConversationScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .widthIn(max = 640.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .widthIn(max = spacing.contentMaxWidth),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                items(messages, key = { it.id }) { message ->
-                    if (message.isFromUser) {
-                        UserMessageBubble(message = message)
-                    } else {
-                        val isSaved = message.schemeName != null && savedSchemes.any { it.name == message.schemeName }
-                        AssistantMessageBlock(
-                            message = message,
-                            isSchemeSaved = isSaved,
-                            onCopyClick = {
-                                clipboard.setText(AnnotatedString(message.text))
-                                scope.launch {
-                                    snackbarHostState.showSnackbar("Copied response")
-                                }
-                            },
-                            onToggleSave = {
-                                val name = message.schemeName ?: return@AssistantMessageBlock
-                                onToggleSaveScheme(name, message.text)
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        if (isSaved) "Removed from saved schemes" else "Saved $name"
-                                    )
-                                }
-                            },
-                            onFollowUpClick = onFollowUpClick,
-                        )
+                if (messages.isEmpty() && streamState is AiChatUiState.Idle) {
+                    item(key = "empty_conversation") {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                GSaathiSymbol(
+                                    contentDescriptionText = strings.cdGSaathiLogo,
+                                    size = 44.dp,
+                                )
+                                Text(
+                                    text = strings.noMessagesTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Text(
+                                    text = strings.noMessagesBody,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = extendedColors.secondaryText,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(messages, key = { it.id }) { message ->
+                        if (message.isFromUser) {
+                            UserMessageBubble(message = message)
+                        } else {
+                            val isSaved = message.schemeName != null &&
+                                savedSchemes.any { it.name == message.schemeName }
+                            AssistantMessageBlock(
+                                message = message,
+                                strings = strings,
+                                isSchemeSaved = isSaved,
+                                onCopyClick = {
+                                    clipboard.setText(AnnotatedString(message.text))
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(strings.copiedSnackbar)
+                                    }
+                                },
+                                onToggleSave = {
+                                    val name = message.schemeName ?: return@AssistantMessageBlock
+                                    onToggleSaveScheme(name, message.text)
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            if (isSaved) strings.removedSchemeSnackbar else strings.savedSchemeSnackbar
+                                        )
+                                    }
+                                },
+                                onFollowUpClick = onFollowUpClick,
+                            )
+                        }
                     }
                 }
 
@@ -273,14 +358,17 @@ fun ActiveConversationScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.padding(vertical = 4.dp),
                             ) {
-                                GSaathiSparkleSymbol(containerSize = 34.dp, iconSize = 20.dp)
+                                GSaathiSymbol(
+                                    contentDescriptionText = strings.cdGSaathiLogo,
+                                    size = 32.dp,
+                                )
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
                                     strokeWidth = 2.dp,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
-                                    text = "GSaathi is finding schemes…",
+                                    text = strings.aiLoadingText,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = extendedColors.secondaryText,
                                 )
@@ -290,7 +378,10 @@ fun ActiveConversationScreen(
 
                     is AiChatUiState.Streaming -> {
                         item(key = "streaming_partial") {
-                            AssistantStreamingBlock(partialText = streamState.partialText)
+                            AssistantStreamingBlock(
+                                partialText = streamState.partialText,
+                                strings = strings,
+                            )
                         }
                     }
 
@@ -299,21 +390,58 @@ fun ActiveConversationScreen(
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.errorContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.ErrorOutline,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                        Text(
+                                            text = strings.aiUnavailableTitle,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                    }
                                     Text(
-                                        text = streamState.message,
+                                        text = streamState.message.ifBlank { strings.aiUnavailableMessage },
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onErrorContainer,
-                                        modifier = Modifier.weight(1f),
                                     )
-                                    TextButton(onClick = onDismissError) {
-                                        Text("Dismiss")
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Button(
+                                            onClick = onRetryClick,
+                                            modifier = Modifier.heightIn(min = 48.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Refresh,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(strings.retry)
+                                        }
+                                        TextButton(
+                                            onClick = onDismissError,
+                                            modifier = Modifier.heightIn(min = 48.dp),
+                                        ) {
+                                            Text(
+                                                text = strings.dismiss,
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -329,15 +457,17 @@ fun ActiveConversationScreen(
 
 @Composable
 private fun UserMessageBubble(message: ChatMessage) {
+    val extendedColors = LocalGSaathiColors.current
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Surface(
             shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.widthIn(max = 310.dp),
+            color = extendedColors.userChatBubble,
+            contentColor = extendedColors.onUserChatBubble,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.widthIn(max = 316.dp),
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -375,7 +505,7 @@ private fun UserMessageBubble(message: ChatMessage) {
                 Text(
                     text = message.text,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = DevanagariFontFamily,
+                        fontFamily = fontFamilyForText(message.text),
                     ),
                 )
             }
@@ -387,24 +517,29 @@ private fun UserMessageBubble(message: ChatMessage) {
 @Composable
 private fun AssistantMessageBlock(
     message: ChatMessage,
+    strings: LocalizedUiStrings,
     isSchemeSaved: Boolean,
     onCopyClick: () -> Unit,
     onToggleSave: () -> Unit,
     onFollowUpClick: (String) -> Unit,
 ) {
     val extendedColors = LocalGSaathiColors.current
+    val formattedBody = remember(message.text) { parseBoldAnnotatedText(message.text) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            GSaathiSparkleSymbol(containerSize = 30.dp, iconSize = 18.dp)
+            GSaathiSymbol(
+                contentDescriptionText = strings.cdGSaathiLogo,
+                size = 30.dp,
+            )
             Text(
-                text = stringResource(R.string.app_name),
+                text = strings.appName,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -414,10 +549,10 @@ private fun AssistantMessageBlock(
                     color = MaterialTheme.colorScheme.secondaryContainer,
                 ) {
                     Text(
-                        text = "Sample",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = strings.sampleGuidanceBadge,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
             }
@@ -431,62 +566,106 @@ private fun AssistantMessageBlock(
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = message.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = DevanagariFontFamily,
+                    text = formattedBody,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontFamily = fontFamilyForText(message.text),
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
+                if (message.schemeName != null) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = extendedColors.tealCardBg,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountBalance,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(18.dp),
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "${strings.officialPortalReference}: ${message.schemeName}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                                Text(
+                                    text = strings.verifyPortalNote,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = extendedColors.secondaryText,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Clear, labeled >= 48dp action buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (message.schemeName != null) {
-                        Surface(
+                        OutlinedButton(
                             onClick = onToggleSave,
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSchemeSaved) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                extendedColors.surfaceContainerLow
-                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isSchemeSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (isSchemeSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                                    contentDescription = if (isSchemeSaved) "Saved" else "Save scheme",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = if (isSchemeSaved) "Saved" else "Save Scheme",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                            Icon(
+                                imageVector = if (isSchemeSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isSchemeSaved) strings.savedSchemeLabel else strings.saveScheme,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                            )
                         }
                     } else {
                         Spacer(modifier = Modifier.width(1.dp))
                     }
 
-                    IconButton(
+                    OutlinedButton(
                         onClick = onCopyClick,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.ContentCopy,
-                            contentDescription = "Copy response",
-                            tint = extendedColors.secondaryText,
-                            modifier = Modifier.size(18.dp),
+                            contentDescription = strings.cdCopyResponse,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = strings.copyResponse,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -494,27 +673,35 @@ private fun AssistantMessageBlock(
         }
 
         if (message.suggestedFollowUps.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                message.suggestedFollowUps.forEach { followUp ->
-                    AssistChip(
-                        onClick = { onFollowUpClick(followUp) },
-                        label = {
-                            Text(
-                                text = followUp,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = DevanagariFontFamily,
-                                ),
-                            )
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            labelColor = MaterialTheme.colorScheme.primary,
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = strings.suggestedFollowUpsLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = extendedColors.secondaryText,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    message.suggestedFollowUps.forEach { followUp ->
+                        AssistChip(
+                            onClick = { onFollowUpClick(followUp) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            label = {
+                                Text(
+                                    text = followUp,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = fontFamilyForText(followUp),
+                                    ),
+                                )
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                labelColor = MaterialTheme.colorScheme.primary,
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        )
+                    }
                 }
             }
         }
@@ -522,7 +709,11 @@ private fun AssistantMessageBlock(
 }
 
 @Composable
-private fun AssistantStreamingBlock(partialText: String) {
+private fun AssistantStreamingBlock(
+    partialText: String,
+    strings: LocalizedUiStrings,
+) {
+    val formattedPartial = remember(partialText) { parseBoldAnnotatedText(partialText) }
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -531,9 +722,12 @@ private fun AssistantStreamingBlock(partialText: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            GSaathiSparkleSymbol(containerSize = 30.dp, iconSize = 18.dp)
+            GSaathiSymbol(
+                contentDescriptionText = strings.cdGSaathiLogo,
+                size = 30.dp,
+            )
             Text(
-                text = stringResource(R.string.app_name),
+                text = strings.appName,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -545,9 +739,9 @@ private fun AssistantStreamingBlock(partialText: String) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = partialText,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = DevanagariFontFamily,
+                text = formattedPartial,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = fontFamilyForText(partialText),
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(16.dp),

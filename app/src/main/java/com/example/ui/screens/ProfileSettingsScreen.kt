@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,13 +27,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.ManageAccounts
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -62,18 +63,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.data.model.InterfaceLanguage
 import com.example.data.model.SavedScheme
 import com.example.data.model.ThemePreference
 import com.example.data.model.UserProfile
-import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.LocalGSaathiColors
+import com.example.ui.theme.LocalGSaathiSpacing
 import com.example.ui.theme.LocalizedUiStrings
+import com.example.ui.theme.fontFamilyForText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -98,10 +98,11 @@ fun ProfileSettingsScreen(
     onClearChatHistory: () -> Unit,
     onAskScheme: (String) -> Unit,
     onRemoveSavedScheme: (Long) -> Unit,
-    onLogout: () -> Unit,
+    onResetPreferences: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = LocalGSaathiColors.current
+    val spacing = LocalGSaathiSpacing.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -109,7 +110,7 @@ fun ProfileSettingsScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showPersonalDataDialog by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
-    var showLogoutDialog by remember { mutableStateOf(false) }
+    var showResetPrefsDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -138,7 +139,7 @@ fun ProfileSettingsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_navigate_back),
+                            contentDescription = strings.cdNavigateBack,
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
@@ -163,12 +164,11 @@ fun ProfileSettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 600.dp),
+                    .widthIn(max = spacing.formMaxWidth),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                // Hero Profile Summary Card
+                // Personal Profile Summary Card with visible Edit Profile button (>= 48dp)
                 Surface(
-                    onClick = { showEditProfileDialog = true },
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -176,63 +176,75 @@ fun ProfileSettingsScreen(
                         .fillMaxWidth()
                         .testTag("profile_hero_card"),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(modifier = Modifier.size(62.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(58.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                    .background(MaterialTheme.colorScheme.primary),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = userProfile.initials,
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                 )
                             }
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 2.dp,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .align(Alignment.BottomEnd),
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Edit,
-                                        contentDescription = "Edit profile",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(13.dp),
-                                    )
-                                }
+                                Text(
+                                    text = userProfile.fullName,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = userProfile.phoneNumber,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = extendedColors.secondaryText,
+                                )
+                                Text(
+                                    text = "${userProfile.location} • ${userProfile.occupation}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = extendedColors.secondaryText,
+                                )
                             }
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = userProfile.fullName,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
+                        Text(
+                            text = strings.localProfileCaption,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = extendedColors.secondaryText,
+                        )
+
+                        OutlinedButton(
+                            onClick = { showEditProfileDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("edit_profile_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
                             )
-                            Text(
-                                text = userProfile.phoneNumber,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = extendedColors.secondaryText,
-                            )
-                            Text(
-                                text = userProfile.location,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = extendedColors.secondaryText,
-                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(strings.editProfileButton)
                         }
                     }
                 }
@@ -270,11 +282,16 @@ fun ProfileSettingsScreen(
                 }
 
                 // Appearance
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = strings.appearance,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = strings.appearanceHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = extendedColors.secondaryText,
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -306,11 +323,16 @@ fun ProfileSettingsScreen(
                 }
 
                 // Notifications
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = strings.notifications,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = strings.notificationsHint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = extendedColors.secondaryText,
                     )
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -355,6 +377,7 @@ fun ProfileSettingsScreen(
                             SupportNavigationRow(
                                 icon = Icons.Outlined.VerifiedUser,
                                 title = strings.privacySecurity,
+                                subtitle = strings.privacySecuritySub,
                                 onClick = { showPrivacyDialog = true },
                                 modifier = Modifier.testTag("row_privacy_security"),
                             )
@@ -362,6 +385,7 @@ fun ProfileSettingsScreen(
                             SupportNavigationRow(
                                 icon = Icons.Outlined.ManageAccounts,
                                 title = strings.managePersonalData,
+                                subtitle = strings.managePersonalDataSub,
                                 onClick = { showPersonalDataDialog = true },
                                 modifier = Modifier.testTag("row_manage_personal_data"),
                             )
@@ -369,6 +393,7 @@ fun ProfileSettingsScreen(
                             SupportNavigationRow(
                                 icon = Icons.AutoMirrored.Outlined.HelpOutline,
                                 title = strings.helpSupport,
+                                subtitle = strings.helpSupportSub,
                                 onClick = { showHelpDialog = true },
                                 modifier = Modifier.testTag("row_help_support"),
                             )
@@ -376,28 +401,28 @@ fun ProfileSettingsScreen(
                     }
                 }
 
-                // Outlined Red Logout Pill Button
+                // Honest "Reset Local Preferences" button (does not imply fake account authentication)
                 OutlinedButton(
-                    onClick = { showLogoutDialog = true },
+                    onClick = { showResetPrefsDialog = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("logout_button"),
+                        .heightIn(min = 50.dp)
+                        .testTag("reset_preferences_button"),
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Logout,
+                        imageVector = Icons.Outlined.RestartAlt,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = strings.logout,
+                        text = strings.resetPreferencesButton,
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
@@ -410,11 +435,12 @@ fun ProfileSettingsScreen(
     if (showEditProfileDialog) {
         EditProfileDialog(
             userProfile = userProfile,
+            strings = strings,
             onDismiss = { showEditProfileDialog = false },
             onSave = { name, phone, loc, occ, inc, cat ->
                 onSaveProfile(name, phone, loc, occ, inc, cat)
                 showEditProfileDialog = false
-                scope.launch { snackbarHostState.showSnackbar("Profile updated") }
+                scope.launch { snackbarHostState.showSnackbar(strings.profileUpdatedSnackbar) }
             },
         )
     }
@@ -426,15 +452,11 @@ fun ProfileSettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Your conversations, documents, and eligibility details are stored securely on this device.",
+                        text = strings.privacyDialogLocalNote,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = if (isLiveAiEnabled) {
-                            "AI Engine: Connected via Firebase AI Logic."
-                        } else {
-                            "AI Engine: Sample preview mode (Firebase Terms required in Console for live Gemini AI)."
-                        },
+                        text = if (isLiveAiEnabled) strings.aiEngineLiveStatus else strings.aiEnginePreviewStatus,
                         style = MaterialTheme.typography.bodyMedium,
                         color = extendedColors.secondaryText,
                     )
@@ -445,15 +467,19 @@ fun ProfileSettingsScreen(
                     onClick = {
                         onClearChatHistory()
                         showPrivacyDialog = false
-                        scope.launch { snackbarHostState.showSnackbar("Chat history cleared") }
-                    }
+                        scope.launch { snackbarHostState.showSnackbar(strings.chatHistoryClearedSnackbar) }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Clear Chat History", color = MaterialTheme.colorScheme.error)
+                    Text(strings.clearChatHistory, color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPrivacyDialog = false }) {
-                    Text("Close")
+                TextButton(
+                    onClick = { showPrivacyDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(strings.close)
                 }
             },
         )
@@ -465,16 +491,17 @@ fun ProfileSettingsScreen(
             title = { Text(strings.managePersonalData) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Occupation: ${userProfile.occupation}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Annual Income: ${userProfile.annualIncome}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Category: ${userProfile.category}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Saved Schemes: ${savedSchemes.size}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${strings.occupationLabel}: ${userProfile.occupation}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${strings.annualIncomeLabel}: ${userProfile.annualIncome}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${strings.categoryLabel}: ${userProfile.category}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${strings.savedSchemesCountLabel}: ${savedSchemes.size}", style = MaterialTheme.typography.bodyMedium)
                     if (savedSchemes.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(4.dp))
                         savedSchemes.take(3).forEach { scheme ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable {
                                         showPersonalDataDialog = false
                                         onAskScheme("Tell me more about ${scheme.name}")
@@ -490,8 +517,11 @@ fun ProfileSettingsScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                TextButton(onClick = { onRemoveSavedScheme(scheme.id) }) {
-                                    Text("Remove")
+                                TextButton(
+                                    onClick = { onRemoveSavedScheme(scheme.id) },
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) {
+                                    Text(strings.removeLabel, color = MaterialTheme.colorScheme.error)
                                 }
                             }
                         }
@@ -503,14 +533,18 @@ fun ProfileSettingsScreen(
                     onClick = {
                         showPersonalDataDialog = false
                         showEditProfileDialog = true
-                    }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Edit Details")
+                    Text(strings.editDetails)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPersonalDataDialog = false }) {
-                    Text("Done")
+                TextButton(
+                    onClick = { showPersonalDataDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(strings.done)
                 }
             },
         )
@@ -523,53 +557,65 @@ fun ProfileSettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "How GSaathi helps:",
+                        text = strings.helpHowTitle,
                         style = MaterialTheme.typography.labelLarge,
                     )
                     Text(
-                        text = "• Ask in English, मराठी, or हिंदी — GSaathi automatically detects your language.\n• Upload documents in My Documents or attach them directly in chat.\n• Track deadlines and status updates in My Applications.",
+                        text = strings.helpHowBody,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = "National Portal: myscheme.gov.in\nCitizen Helpline: 1800-11-1555",
+                        text = strings.helpOfficialInfo,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = strings.independentDisclaimer,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extendedColors.secondaryText,
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showHelpDialog = false }) {
-                    Text("Got it")
+                TextButton(
+                    onClick = { showHelpDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(strings.gotIt)
                 }
             },
         )
     }
 
-    if (showLogoutDialog) {
+    if (showResetPrefsDialog) {
         AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Logout of GSaathi?") },
+            onDismissRequest = { showResetPrefsDialog = false },
+            title = { Text(strings.resetPreferencesTitle) },
             text = {
-                Text("This will end your current session and reset display preferences while keeping your local records safe.")
+                Text(strings.resetPreferencesBody, style = MaterialTheme.typography.bodyMedium)
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        showLogoutDialog = false
-                        onLogout()
-                        scope.launch { snackbarHostState.showSnackbar("Session reset") }
+                        showResetPrefsDialog = false
+                        onResetPreferences()
+                        scope.launch { snackbarHostState.showSnackbar(strings.resetPreferencesSnackbar) }
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(strings.logout)
+                    Text(strings.confirm)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Cancel")
+                TextButton(
+                    onClick = { showResetPrefsDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(strings.cancel)
                 }
             },
         )
@@ -586,22 +632,22 @@ private fun SelectableOptionCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(14.dp),
         color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surface
         },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
         ),
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 8.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -617,8 +663,8 @@ private fun SelectableOptionCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = DevanagariFontFamily,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontFamily = fontFamilyForText(label),
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 ),
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -640,8 +686,9 @@ private fun NotificationToggleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -677,6 +724,7 @@ private fun NotificationToggleRow(
 private fun SupportNavigationRow(
     icon: ImageVector,
     title: String,
+    subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -684,26 +732,35 @@ private fun SupportNavigationRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = extendedColors.secondaryText,
+                )
+            }
         }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -716,6 +773,7 @@ private fun SupportNavigationRow(
 @Composable
 private fun EditProfileDialog(
     userProfile: UserProfile,
+    strings: LocalizedUiStrings,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String, String, String) -> Unit,
 ) {
@@ -728,28 +786,70 @@ private fun EditProfileDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Profile & Eligibility") },
+        title = { Text(strings.editProfileDialogTitle) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("Full Name") }, singleLine = true)
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone Number") }, singleLine = true)
-                OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("City, State") }, singleLine = true)
-                OutlinedTextField(value = occupation, onValueChange = { occupation = it }, label = { Text("Occupation") }, singleLine = true)
-                OutlinedTextField(value = income, onValueChange = { income = it }, label = { Text("Annual Income") }, singleLine = true)
-                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, singleLine = true)
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it },
+                    label = { Text(strings.fullNameLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text(strings.phoneNumberLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    label = { Text(strings.locationLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = occupation,
+                    onValueChange = { occupation = it },
+                    label = { Text(strings.occupationLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = income,
+                    onValueChange = { income = it },
+                    label = { Text(strings.annualIncomeLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = { Text(strings.categoryLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(fullName, phone, location, occupation, income, category) }) {
-                Text("Save")
+            Button(
+                onClick = { onSave(fullName, phone, location, occupation, income, category) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(strings.save)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(strings.cancel)
             }
         },
     )

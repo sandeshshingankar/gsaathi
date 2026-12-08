@@ -1,6 +1,12 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +23,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,21 +48,32 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -62,74 +81,129 @@ import com.example.R
 import com.example.data.model.AttachmentItem
 import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.LocalGSaathiColors
+import com.example.ui.theme.LocalizedUiStrings
+import com.example.ui.theme.fontFamilyForText
 
+/**
+ * Simplified, legible brand symbol for compact surfaces (app bar, assistant avatar, drawer header).
+ * Keeps visual clarity at small sizes where full wordmark artwork would become illegible.
+ */
 @Composable
-fun GSaathiLogoIcon(
+fun GSaathiSymbol(
+    contentDescriptionText: String,
     modifier: Modifier = Modifier,
     size: Dp = 32.dp,
 ) {
+    val navy = MaterialTheme.colorScheme.primary
+    val teal = MaterialTheme.colorScheme.secondary
+    val sparkColor = MaterialTheme.colorScheme.onPrimary
+
     Surface(
-        modifier = modifier.height(size),
+        modifier = modifier
+            .size(size)
+            .semantics { contentDescription = contentDescriptionText },
         shape = RoundedCornerShape(10.dp),
-        color = Color.White,
+        color = navy,
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.gsaathi_banner_logo),
-            contentDescription = stringResource(R.string.cd_gsaathi_logo),
-            contentScale = ContentScale.FillHeight,
-            modifier = Modifier
-                .height(size)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-        )
-    }
-}
+        Canvas(modifier = Modifier.fillMaxSize().padding(size * 0.16f)) {
+            val w = this.size.width
+            val h = this.size.height
+            val stroke = w * 0.21f
 
-@Composable
-fun GSaathiHeroLogo(
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.gsaathi_banner_logo),
-            contentDescription = stringResource(R.string.cd_gsaathi_logo),
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .height(88.dp)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-}
-
-@Composable
-fun GSaathiSparkleSymbol(
-    modifier: Modifier = Modifier,
-    containerSize: Dp = 64.dp,
-    iconSize: Dp = 36.dp,
-) {
-    Surface(
-        modifier = modifier.size(containerSize),
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(4.dp),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.gsaathi_banner_logo),
-                contentDescription = stringResource(R.string.cd_gsaathi_sparkle),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(iconSize + 8.dp),
+            // Clean geometric 'G' arc
+            drawArc(
+                color = Color.White,
+                startAngle = 22f,
+                sweepAngle = 292f,
+                useCenter = false,
+                topLeft = Offset(stroke * 0.45f, stroke * 0.45f),
+                size = Size(w - stroke * 0.9f, h - stroke * 0.9f),
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
+            // Teal horizontal crossbar finishing the 'G'
+            drawRoundRect(
+                color = if (teal == navy) Color(0xFF4FD1C5) else Color(0xFF4FD1C5),
+                topLeft = Offset(w * 0.50f, h * 0.48f),
+                size = Size(w * 0.44f, stroke * 0.95f),
+                cornerRadius = CornerRadius(stroke * 0.4f, stroke * 0.4f),
+            )
+            // Subtle 4-point civic guidance spark at top-right
+            val cx = w * 0.80f
+            val cy = h * 0.20f
+            val r = w * 0.15f
+            val spark = Path().apply {
+                moveTo(cx, cy - r)
+                lineTo(cx + r * 0.32f, cy - r * 0.32f)
+                lineTo(cx + r, cy)
+                lineTo(cx + r * 0.32f, cy + r * 0.32f)
+                lineTo(cx, cy + r)
+                lineTo(cx - r * 0.32f, cy + r * 0.32f)
+                lineTo(cx - r, cy)
+                lineTo(cx - r * 0.32f, cy - r * 0.32f)
+                close()
+            }
+            drawPath(path = spark, color = sparkColor)
         }
     }
 }
 
+/**
+ * Compact header lockup combining GSaathiSymbol + crisp wordmark for top bar & drawer.
+ */
+@Composable
+fun GSaathiBrandLockup(
+    contentDescriptionText: String,
+    modifier: Modifier = Modifier,
+    symbolSize: Dp = 32.dp,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        GSaathiSymbol(
+            contentDescriptionText = contentDescriptionText,
+            size = symbolSize,
+        )
+        Text(
+            text = "GSaathi",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * Hero wordmark card used exclusively on the Home welcome surface so the full GSaathi artwork
+ * stays clear, sharp, and proportionate in both light and dark themes.
+ */
+@Composable
+fun GSaathiHeroLogo(
+    contentDescriptionText: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp,
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.gsaathi_banner_logo),
+            contentDescription = contentDescriptionText,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .height(82.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/**
+ * Accessible user avatar guaranteeing at least a 48dp touch target when interactive.
+ */
 @Composable
 fun UserInitialsAvatar(
     initials: String,
@@ -141,8 +215,9 @@ fun UserInitialsAvatar(
     val containerModifier = if (onClick != null) {
         modifier
             .minimumInteractiveComponentSize()
+            .size(48.dp)
             .clip(CircleShape)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
     } else {
         modifier
     }
@@ -167,6 +242,9 @@ fun UserInitialsAvatar(
     }
 }
 
+/**
+ * Clean multiline message composer with >= 48dp interactive touch targets and localized hints.
+ */
 @Composable
 fun BottomComposer(
     text: String,
@@ -177,30 +255,47 @@ fun BottomComposer(
     onVoiceClick: () -> Unit,
     onSendClick: () -> Unit,
     isGenerating: Boolean,
+    strings: LocalizedUiStrings,
     modifier: Modifier = Modifier,
-    placeholderText: String? = null,
-    languageHintText: String? = null,
 ) {
     val extendedColors = LocalGSaathiColors.current
-    val canSend = (text.isNotBlank() || pendingAttachment != null) && !isGenerating
-    val effectivePlaceholder = placeholderText ?: stringResource(R.string.composer_placeholder)
-    val effectiveHint = languageHintText ?: stringResource(R.string.composer_language_hint)
+    val hasContent = text.isNotBlank() || pendingAttachment != null
+    val canSend = hasContent && !isGenerating
+
+    val sendBg by animateColorAsState(
+        targetValue = if (canSend) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = tween(180),
+        label = "send_btn_bg",
+    )
+    val sendFg by animateColorAsState(
+        targetValue = if (canSend) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            extendedColors.secondaryText
+        },
+        animationSpec = tween(180),
+        label = "send_btn_fg",
+    )
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.97f))
             .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 16.dp)
-            .padding(top = 6.dp, bottom = 14.dp),
+            .padding(top = 6.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 600.dp),
-            shape = MaterialTheme.shapes.extraLarge,
+                .widthIn(max = 620.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 2.dp,
@@ -211,33 +306,39 @@ fun BottomComposer(
                     .padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (pendingAttachment != null) {
-                    AttachmentChip(
-                        attachment = pendingAttachment,
-                        onRemove = onClearAttachment,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
+                AnimatedVisibility(
+                    visible = pendingAttachment != null,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(120)),
+                ) {
+                    if (pendingAttachment != null) {
+                        AttachmentChip(
+                            attachment = pendingAttachment,
+                            removeCd = strings.removeAttachmentCd,
+                            onRemove = onClearAttachment,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
                 }
 
-                // Soft ice-blue input pill matching mockup
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(18.dp),
+                    color = extendedColors.userChatBubble,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 12.dp)
-                            .heightIn(min = 24.dp, max = 110.dp),
+                            .heightIn(min = 24.dp, max = 120.dp),
                     ) {
                         if (text.isEmpty()) {
                             Text(
-                                text = effectivePlaceholder,
+                                text = strings.composerPlaceholder,
                                 style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontFamily = DevanagariFontFamily,
+                                    fontFamily = fontFamilyForText(strings.composerPlaceholder),
                                 ),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                color = extendedColors.secondaryText,
                             )
                         }
                         BasicTextField(
@@ -276,11 +377,12 @@ fun BottomComposer(
                                 .testTag("attach_button"),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Outlined.AttachFile,
-                                    contentDescription = stringResource(R.string.cd_attach_document),
+                                    contentDescription = strings.cdAttachDocument,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -292,37 +394,32 @@ fun BottomComposer(
                                 .testTag("voice_button"),
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Outlined.Mic,
-                                    contentDescription = stringResource(R.string.cd_voice_input),
+                                    contentDescription = strings.cdVoiceInput,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
                     }
 
-                    val sendContainerColor = if (canSend) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
-                    }
-
                     Surface(
                         onClick = { if (canSend) onSendClick() },
-                        enabled = !isGenerating,
+                        enabled = canSend,
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("send_button"),
                         shape = CircleShape,
-                        color = sendContainerColor,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        color = sendBg,
+                        contentColor = sendFg,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Filled.ArrowUpward,
-                                contentDescription = stringResource(R.string.cd_send_message),
+                                contentDescription = strings.cdSendMessage,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -331,12 +428,12 @@ fun BottomComposer(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = effectiveHint,
+            text = strings.composerLanguageHint,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = DevanagariFontFamily,
+                fontFamily = fontFamilyForText(strings.composerLanguageHint),
             ),
             color = extendedColors.secondaryText,
             textAlign = TextAlign.Center,
@@ -348,17 +445,18 @@ fun BottomComposer(
 @Composable
 fun AttachmentChip(
     attachment: AttachmentItem,
+    removeCd: String,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+            modifier = Modifier.padding(start = 10.dp, top = 2.dp, bottom = 2.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -389,12 +487,12 @@ fun AttachmentChip(
             )
             IconButton(
                 onClick = onRemove,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Remove attachment",
-                    modifier = Modifier.size(16.dp),
+                    contentDescription = removeCd,
+                    modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
@@ -405,6 +503,7 @@ fun AttachmentChip(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttachmentPickerSheet(
+    strings: LocalizedUiStrings,
     onDismiss: () -> Unit,
     onPickPhoto: () -> Unit,
     onPickDocument: () -> Unit,
@@ -416,17 +515,18 @@ fun AttachmentPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(bottom = 24.dp),
         ) {
             Text(
-                text = "Attach Document for Scheme Check",
+                text = strings.attachDocumentTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             )
             ListItem(
-                headlineContent = { Text("Photo of Document / Certificate") },
-                supportingContent = { Text("Select income, caste, or mark sheet photo via Photo Picker") },
+                headlineContent = { Text(strings.pickPhotoTitle) },
+                supportingContent = { Text(strings.pickPhotoSubtitle) },
                 leadingContent = {
                     Icon(
                         imageVector = Icons.Outlined.Image,
@@ -435,6 +535,7 @@ fun AttachmentPickerSheet(
                     )
                 },
                 modifier = Modifier
+                    .heightIn(min = 56.dp)
                     .clickable {
                         onDismiss()
                         onPickPhoto()
@@ -442,8 +543,8 @@ fun AttachmentPickerSheet(
                     .testTag("pick_photo_option"),
             )
             ListItem(
-                headlineContent = { Text("PDF or Document File") },
-                supportingContent = { Text("Choose a scheme circular or application PDF") },
+                headlineContent = { Text(strings.pickDocumentTitle) },
+                supportingContent = { Text(strings.pickDocumentSubtitle) },
                 leadingContent = {
                     Icon(
                         imageVector = Icons.Outlined.Description,
@@ -452,12 +553,41 @@ fun AttachmentPickerSheet(
                     )
                 },
                 modifier = Modifier
+                    .heightIn(min = 56.dp)
                     .clickable {
                         onDismiss()
                         onPickDocument()
                     }
                     .testTag("pick_pdf_option"),
             )
+        }
+    }
+}
+
+/**
+ * Formats inline **bold** segments safely without displaying raw markdown asterisks to users.
+ */
+fun parseBoldAnnotatedText(raw: String): AnnotatedString {
+    return buildAnnotatedString {
+        var idx = 0
+        while (idx < raw.length) {
+            val start = raw.indexOf("**", startIndex = idx)
+            if (start < 0) {
+                append(raw.substring(idx))
+                break
+            }
+            if (start > idx) {
+                append(raw.substring(idx, start))
+            }
+            val end = raw.indexOf("**", startIndex = start + 2)
+            if (end < 0) {
+                append(raw.substring(start + 2))
+                break
+            }
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                append(raw.substring(start + 2, end))
+            }
+            idx = end + 2
         }
     }
 }

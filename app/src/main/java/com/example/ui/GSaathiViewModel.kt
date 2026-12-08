@@ -1,6 +1,10 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -52,12 +56,56 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
     val isLiveAiEnabled: Boolean get() = aiRepository.isLiveAiEnabled
     val discoverSchemes: List<DiscoverScheme> = chatRepository.getDiscoverSchemesCatalog()
 
+    private val connectivityManager =
+        application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+
+    private val _isOnline = MutableStateFlow(checkCurrentConnectivity())
+    val isOnline: StateFlow<Boolean> = _isOnline.asStateFlow()
+
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
     init {
         viewModelScope.launch {
             if (!prefsRepository.hasSeededInitialData()) {
                 chatRepository.seedStarterRecords()
                 prefsRepository.markInitialDataSeeded()
             }
+        }
+        registerNetworkCallback()
+    }
+
+    private fun checkCurrentConnectivity(): Boolean {
+        val cm = connectivityManager ?: return true
+        val activeNetwork = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(activeNetwork) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun registerNetworkCallback() {
+        val cm = connectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                _isOnline.value = checkCurrentConnectivity()
+            }
+
+            override fun onLost(network: Network) {
+                _isOnline.value = checkCurrentConnectivity()
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                _isOnline.value = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            }
+        }
+        runCatching {
+            cm.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        networkCallback?.let { cb ->
+            runCatching { connectivityManager?.unregisterNetworkCallback(cb) }
         }
     }
 
@@ -134,6 +182,8 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
     val streamState: StateFlow<AiChatUiState> = _streamState.asStateFlow()
 
     private var activeGenerationJob: Job? = null
+    private var lastFailedPrompt: String? = null
+    private var lastFailedAttachment: AttachmentItem? = null
 
     fun onDrawerSearchChanged(query: String) {
         _drawerSearchQuery.value = query
@@ -157,12 +207,22 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
         _composerText.value = ""
         _pendingAttachment.value = null
         _streamState.value = AiChatUiState.Idle
+        lastFailedPrompt = null
+        lastFailedAttachment = null
     }
 
     fun openConversation(conversationId: Long) {
         activeGenerationJob?.cancel()
         _activeConversationId.value = conversationId
         _streamState.value = AiChatUiState.Idle
+        lastFailedPrompt = null
+        lastFailedAttachment = null
+    }
+
+    fun renameConversation(conversationId: Long, newTitle: String) {
+        viewModelScope.launch {
+            chatRepository.renameConversation(conversationId, newTitle)
+        }
     }
 
     fun deleteConversation(conversationId: Long) {
@@ -196,7 +256,33 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
             _composerText.value = ""
         }
         _pendingAttachment.value = null
+        lastFailedPrompt = effectivePrompt
+        lastFailedAttachment = attachment
 
+        launchGeneration(
+            effectivePrompt = effectivePrompt,
+            attachment = attachment,
+            appendUserMessage = true,
+            onConversationReady = onConversationReady,
+        )
+    }
+
+    fun retryLastPrompt() {
+        val promptToRetry = lastFailedPrompt ?: activeMessages.value.lastOrNull { it.isFromUser }?.text ?: return
+        launchGeneration(
+            effectivePrompt = promptToRetry,
+            attachment = lastFailedAttachment,
+            appendUserMessage = false,
+            onConversationReady = {},
+        )
+    }
+
+    private fun launchGeneration(
+        effectivePrompt: String,
+        attachment: AttachmentItem?,
+        appendUserMessage: Boolean,
+        onConversationReady: (Long) -> Unit,
+    ) {
         activeGenerationJob?.cancel()
         activeGenerationJob = viewModelScope.launch {
             _streamState.value = AiChatUiState.Loading
@@ -212,29 +298,26 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
 
                 val history = chatRepository.getMessagesOnce(conversationId)
 
-                chatRepository.addMessage(
-                    ChatMessage(
-                        conversationId = conversationId,
-                        isFromUser = true,
-                        text = effectivePrompt,
-                        attachmentName = attachment?.displayName,
-                        attachmentUri = attachment?.uriString,
-                        attachmentIsImage = attachment?.isImage ?: false,
+                if (appendUserMessage) {
+                    chatRepository.addMessage(
+                        ChatMessage(
+                            conversationId = conversationId,
+                            isFromUser = true,
+                            text = effectivePrompt,
+                            attachmentName = attachment?.displayName,
+                            attachmentUri = attachment?.uriString,
+                            attachmentIsImage = attachment?.isImage ?: false,
+                        )
                     )
-                )
+                }
 
                 val profile = userProfile.value
-                val fallbackLang = when (profile.interfaceLanguage) {
-                    InterfaceLanguage.MARATHI -> AppLanguage.AUTO
-                    InterfaceLanguage.HINDI -> AppLanguage.AUTO
-                    InterfaceLanguage.ENGLISH -> AppLanguage.AUTO
-                }
                 var completedEvent: AiStreamEvent.Completed? = null
 
                 aiRepository.generateReplyStream(
                     prompt = effectivePrompt,
                     attachmentName = attachment?.displayName,
-                    language = fallbackLang,
+                    language = AppLanguage.AUTO,
                     userProfile = profile,
                     history = history,
                 ).collect { event ->
@@ -264,6 +347,8 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
                         val title = activeConversation.value?.title ?: effectivePrompt
                         chatRepository.touchConversation(conversationId, title)
                     }
+                    lastFailedPrompt = null
+                    lastFailedAttachment = null
                     _streamState.value = AiChatUiState.Idle
                 } else {
                     _streamState.value = AiChatUiState.Error("No response was generated.")
@@ -376,9 +461,8 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun logoutAndReset() {
+    fun resetDisplayPreferences() {
         viewModelScope.launch {
-            startNewChat()
             prefsRepository.resetUserSession()
         }
     }
@@ -386,9 +470,9 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
     private fun inferCategory(prompt: String): String {
         val lower = prompt.lowercase()
         return when {
-            "scholar" in lower || "शिष्यवृत्ती" in prompt || "छात्रवृत्ति" in prompt -> "Scholarships"
-            "farmer" in lower || "kisan" in lower || "शेतकरी" in prompt || "किसान" in prompt -> "Farmers"
-            "eligib" in lower || "पात्र" in prompt -> "Eligibility"
+            "scholar" in lower || "shishyavritti" in lower || "शिष्यवृत्ती" in prompt || "छात्रवृत्ति" in prompt -> "Scholarships"
+            "farmer" in lower || "kisan" in lower || "shetkari" in lower || "शेतकरी" in prompt || "किसान" in prompt -> "Farmers"
+            "eligib" in lower || "patrata" in lower || "पात्र" in prompt -> "Eligibility"
             else -> "Schemes"
         }
     }

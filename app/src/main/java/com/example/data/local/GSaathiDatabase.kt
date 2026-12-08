@@ -96,6 +96,9 @@ interface ChatDao {
     @Query("UPDATE conversations SET title = :title, updatedAtMillis = :updatedAt WHERE id = :conversationId")
     suspend fun updateConversationMeta(conversationId: Long, title: String, updatedAt: Long)
 
+    @Query("UPDATE conversations SET title = :title WHERE id = :conversationId")
+    suspend fun renameConversation(conversationId: Long, title: String)
+
     @Query("DELETE FROM conversations WHERE id = :conversationId")
     suspend fun deleteConversation(conversationId: Long)
 

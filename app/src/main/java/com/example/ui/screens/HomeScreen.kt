@@ -1,11 +1,15 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.Agriculture
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FactCheck
@@ -33,39 +39,37 @@ import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.data.model.AttachmentItem
-import com.example.data.model.InterfaceLanguage
 import com.example.data.model.UserProfile
 import com.example.ui.components.BottomComposer
+import com.example.ui.components.GSaathiBrandLockup
 import com.example.ui.components.GSaathiHeroLogo
-import com.example.ui.components.GSaathiLogoIcon
 import com.example.ui.components.UserInitialsAvatar
-import com.example.ui.theme.CivicGreen
-import com.example.ui.theme.CivicSaffron
-import com.example.ui.theme.DeepCivicNavy
-import com.example.ui.theme.DevanagariFontFamily
 import com.example.ui.theme.LocalGSaathiColors
+import com.example.ui.theme.LocalGSaathiSpacing
 import com.example.ui.theme.LocalizedUiStrings
+import com.example.ui.theme.fontFamilyForText
 
 @Composable
 fun HomeScreen(
     userProfile: UserProfile,
     strings: LocalizedUiStrings,
+    isOnline: Boolean,
     composerText: String,
     pendingAttachment: AttachmentItem?,
     isGenerating: Boolean,
@@ -81,16 +85,23 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = LocalGSaathiColors.current
+    val spacing = LocalGSaathiSpacing.current
     val scrollState = rememberScrollState()
+
+    val subtleTopWash = Brush.verticalGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.045f),
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.background,
+        )
+    )
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .background(subtleTopWash),
     ) {
-        // Subtle civic tricolor top & bottom ribbons matching the mockup
-        CivicTricolorBackdrop(modifier = Modifier.fillMaxSize())
-
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
@@ -98,6 +109,7 @@ fun HomeScreen(
             topBar = {
                 HomeTopAppBar(
                     userProfile = userProfile,
+                    strings = strings,
                     onOpenDrawer = onOpenDrawer,
                     onNewChat = onNewChat,
                     onOpenProfile = onOpenProfile,
@@ -113,8 +125,7 @@ fun HomeScreen(
                     onVoiceClick = onVoiceClick,
                     onSendClick = onSendClick,
                     isGenerating = isGenerating,
-                    placeholderText = strings.composerPlaceholder,
-                    languageHintText = strings.composerLanguageHint,
+                    strings = strings,
                 )
             },
         ) { innerPadding ->
@@ -128,30 +139,57 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 600.dp)
-                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                        .widthIn(max = spacing.formMaxWidth)
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    // Brand Logo & Personalized Greeting
+                    AnimatedVisibility(
+                        visible = !isOnline,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = extendedColors.warningContainer,
+                            border = BorderStroke(1.dp, extendedColors.warning.copy(alpha = 0.30f)),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CloudOff,
+                                    contentDescription = null,
+                                    tint = extendedColors.onWarningContainer,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "${strings.offlineBannerTitle} • ${strings.offlineBannerBody}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = extendedColors.onWarningContainer,
+                                )
+                            }
+                        }
+                    }
+
+                    // Brand Hero & Friendly Welcome
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        GSaathiHeroLogo()
+                        GSaathiHeroLogo(contentDescriptionText = strings.cdGSaathiLogo)
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            val greetingPrefix = when (userProfile.interfaceLanguage) {
-                                InterfaceLanguage.ENGLISH -> "Hello"
-                                InterfaceLanguage.MARATHI -> "नमस्कार"
-                                InterfaceLanguage.HINDI -> "नमस्ते"
-                            }
+                            val greetingText = "${strings.greetingPrefix}, ${userProfile.fullName}!"
                             Text(
-                                text = "$greetingPrefix, ${userProfile.fullName}!",
+                                text = greetingText,
                                 style = MaterialTheme.typography.displayLarge.copy(
-                                    fontFamily = DevanagariFontFamily,
+                                    fontFamily = fontFamilyForText(greetingText, userProfile.interfaceLanguage),
                                     fontWeight = FontWeight.Bold,
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -160,7 +198,7 @@ fun HomeScreen(
                             Text(
                                 text = strings.greetingSubtitle,
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontFamily = DevanagariFontFamily,
+                                    fontFamily = fontFamilyForText(strings.greetingSubtitle, userProfile.interfaceLanguage),
                                 ),
                                 color = extendedColors.secondaryText,
                                 textAlign = TextAlign.Center,
@@ -168,7 +206,7 @@ fun HomeScreen(
                         }
                     }
 
-                    // 4 Tinted Civic Suggestion Cards (Blue, Green, Saffron, Violet)
+                    // Four Accessible Prompt Cards (Calm alternating Navy & Teal pairs)
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -181,8 +219,9 @@ fun HomeScreen(
                         ) {
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.School,
-                                containerColor = extendedColors.blueCardBg,
-                                accentColor = extendedColors.blueCardAccent,
+                                containerColor = extendedColors.navyCardBg,
+                                accentColor = extendedColors.navyCardAccent,
+                                onAccentColor = MaterialTheme.colorScheme.onPrimary,
                                 label = strings.promptScholarships,
                                 onClick = { onSuggestionClick(strings.promptScholarships) },
                                 modifier = Modifier
@@ -192,8 +231,9 @@ fun HomeScreen(
                             )
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.Agriculture,
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                accentColor = MaterialTheme.colorScheme.secondary,
+                                containerColor = extendedColors.tealCardBg,
+                                accentColor = extendedColors.tealCardAccent,
+                                onAccentColor = MaterialTheme.colorScheme.onSecondary,
                                 label = strings.promptFarmers,
                                 onClick = { onSuggestionClick(strings.promptFarmers) },
                                 modifier = Modifier
@@ -210,8 +250,9 @@ fun HomeScreen(
                         ) {
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.FactCheck,
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                accentColor = MaterialTheme.colorScheme.tertiary,
+                                containerColor = extendedColors.tealCardBg,
+                                accentColor = extendedColors.tealCardAccent,
+                                onAccentColor = MaterialTheme.colorScheme.onSecondary,
                                 label = strings.promptEligibility,
                                 onClick = { onSuggestionClick(strings.promptEligibility) },
                                 modifier = Modifier
@@ -221,8 +262,9 @@ fun HomeScreen(
                             )
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.Description,
-                                containerColor = extendedColors.violetContainer,
-                                accentColor = extendedColors.violetAccent,
+                                containerColor = extendedColors.navyCardBg,
+                                accentColor = extendedColors.navyCardAccent,
+                                onAccentColor = MaterialTheme.colorScheme.onPrimary,
                                 label = strings.promptApply,
                                 onClick = { onSuggestionClick(strings.promptApply) },
                                 modifier = Modifier
@@ -232,6 +274,14 @@ fun HomeScreen(
                             )
                         }
                     }
+
+                    Text(
+                        text = strings.independentDisclaimer,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extendedColors.secondaryText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
                 }
             }
         }
@@ -239,56 +289,9 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CivicTricolorBackdrop(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        // Top-right soft saffron & green tricolor curve
-        val saffronTop = Path().apply {
-            moveTo(w * 0.42f, h * 0.14f)
-            quadraticTo(w * 0.72f, h * 0.21f, w, h * 0.085f)
-            lineTo(w, h * 0.125f)
-            quadraticTo(w * 0.72f, h * 0.23f, w * 0.42f, h * 0.14f)
-            close()
-        }
-        drawPath(path = saffronTop, color = CivicSaffron.copy(alpha = 0.85f))
-
-        val greenTop = Path().apply {
-            moveTo(w * 0.40f, h * 0.14f)
-            quadraticTo(w * 0.72f, h * 0.235f, w, h * 0.14f)
-            lineTo(w, h * 0.165f)
-            quadraticTo(w * 0.71f, h * 0.248f, w * 0.40f, h * 0.14f)
-            close()
-        }
-        drawPath(path = greenTop, color = CivicGreen.copy(alpha = 0.85f))
-
-        // Bottom tricolor wave (saffron + navy accent)
-        val saffronBottom = Path().apply {
-            moveTo(0f, h * 0.965f)
-            quadraticTo(w * 0.30f, h * 0.945f, w * 0.60f, h * 0.978f)
-            quadraticTo(w * 0.84f, h * 0.992f, w, h * 0.962f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(path = saffronBottom, color = CivicSaffron.copy(alpha = 0.82f))
-
-        val navyBottom = Path().apply {
-            moveTo(0f, h * 0.978f)
-            quadraticTo(w * 0.35f, h * 0.962f, w * 0.68f, h * 0.988f)
-            quadraticTo(w * 0.88f, h * 0.996f, w, h * 0.975f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(path = navyBottom, color = DeepCivicNavy.copy(alpha = 0.90f))
-    }
-}
-
-@Composable
 private fun HomeTopAppBar(
     userProfile: UserProfile,
+    strings: LocalizedUiStrings,
     onOpenDrawer: () -> Unit,
     onNewChat: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -303,7 +306,7 @@ private fun HomeTopAppBar(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             IconButton(
                 onClick = onOpenDrawer,
@@ -313,32 +316,44 @@ private fun HomeTopAppBar(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Menu,
-                    contentDescription = stringResource(R.string.cd_open_drawer),
+                    contentDescription = strings.cdOpenDrawer,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            GSaathiLogoIcon(size = 34.dp)
+            GSaathiBrandLockup(
+                contentDescriptionText = strings.cdGSaathiLogo,
+                symbolSize = 32.dp,
+            )
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            IconButton(
+            OutlinedButton(
                 onClick = onNewChat,
                 modifier = Modifier
-                    .size(48.dp)
+                    .heightIn(min = 48.dp)
                     .testTag("new_chat_button"),
+                shape = CircleShape,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.EditNote,
-                    contentDescription = stringResource(R.string.cd_new_chat),
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = strings.newChat,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
                 )
             }
             UserInitialsAvatar(
                 initials = userProfile.initials,
-                contentDescriptionText = stringResource(R.string.cd_open_profile),
+                contentDescriptionText = strings.cdOpenProfile,
                 onClick = onOpenProfile,
                 modifier = Modifier.testTag("profile_avatar_button"),
             )
@@ -351,28 +366,37 @@ private fun PromptSuggestionCard(
     icon: ImageVector,
     containerColor: Color,
     accentColor: Color,
+    onAccentColor: Color,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 114.dp),
+        modifier = modifier.heightIn(min = 118.dp),
         shape = RoundedCornerShape(18.dp),
         color = containerColor,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier.size(28.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -382,25 +406,27 @@ private fun PromptSuggestionCard(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontFamily = DevanagariFontFamily,
+                        fontFamily = fontFamilyForText(label),
                         fontWeight = FontWeight.SemiBold,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 6.dp),
                 )
                 Box(
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(26.dp)
                         .background(accentColor, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(13.dp),
+                        tint = onAccentColor,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }

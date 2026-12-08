@@ -126,6 +126,13 @@ class ChatRepository(private val dao: ChatDao) {
         )
     }
 
+    suspend fun renameConversation(conversationId: Long, newTitle: String) {
+        val clean = newTitle.trim().take(52)
+        if (clean.isNotEmpty()) {
+            dao.renameConversation(conversationId, clean)
+        }
+    }
+
     suspend fun deleteConversation(conversationId: Long) {
         dao.deleteConversation(conversationId)
     }
@@ -317,34 +324,34 @@ class ChatRepository(private val dao: ChatDao) {
         if (dao.getDocumentCount() == 0) {
             dao.insertDocument(
                 DocumentEntity(
-                    name = "Aadhaar Card (Masked)",
-                    docType = "Identity Proof • PDF",
-                    status = "Verified",
-                    updatedDateLabel = "Valid • e-KYC linked",
+                    name = "Sample: Identity Proof (Demo)",
+                    docType = "Sample ID • PDF",
+                    status = "Sample Verified",
+                    updatedDateLabel = "Demo record only",
                 )
             )
             dao.insertDocument(
                 DocumentEntity(
-                    name = "Income Certificate (FY 2025-26)",
+                    name = "Sample: Income Certificate (FY 2025-26)",
                     docType = "Revenue Dept • PDF",
-                    status = "Verified",
-                    updatedDateLabel = "₹2,50,000 • Valid till Mar 2027",
+                    status = "Sample Verified",
+                    updatedDateLabel = "₹2,50,000 • Demo record",
                 )
             )
             dao.insertDocument(
                 DocumentEntity(
-                    name = "Maharashtra Domicile Certificate",
+                    name = "Sample: Domicile Certificate",
                     docType = "Residence Proof • PDF",
-                    status = "Verified",
-                    updatedDateLabel = "Pune District",
+                    status = "Sample Verified",
+                    updatedDateLabel = "Pune District • Demo",
                 )
             )
             dao.insertDocument(
                 DocumentEntity(
-                    name = "B.Sc. Previous Marksheet",
+                    name = "Sample: B.Sc. Previous Marksheet",
                     docType = "Education • Image",
                     status = "Ready",
-                    updatedDateLabel = "Uploaded for MahaDBT",
+                    updatedDateLabel = "Sample for MahaDBT",
                 )
             )
         }

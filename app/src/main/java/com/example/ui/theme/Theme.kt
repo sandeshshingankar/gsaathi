@@ -14,12 +14,30 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.example.data.model.InterfaceLanguage
+
+@Immutable
+data class GSaathiSpacing(
+    val xxs: Dp = 4.dp,
+    val xs: Dp = 8.dp,
+    val sm: Dp = 12.dp,
+    val md: Dp = 16.dp,
+    val lg: Dp = 20.dp,
+    val xl: Dp = 24.dp,
+    val xxl: Dp = 32.dp,
+    val minTouchTarget: Dp = 48.dp,
+    val contentMaxWidth: Dp = 640.dp,
+    val formMaxWidth: Dp = 600.dp,
+)
 
 @Immutable
 data class GSaathiExtendedColors(
     val secondaryText: Color,
+    val userChatBubble: Color,
+    val onUserChatBubble: Color,
     val success: Color,
     val onSuccess: Color,
     val successContainer: Color,
@@ -28,11 +46,10 @@ data class GSaathiExtendedColors(
     val onWarning: Color,
     val warningContainer: Color,
     val onWarningContainer: Color,
-    val violetAccent: Color,
-    val violetContainer: Color,
-    val onVioletContainer: Color,
-    val blueCardBg: Color,
-    val blueCardAccent: Color,
+    val navyCardBg: Color,
+    val navyCardAccent: Color,
+    val tealCardBg: Color,
+    val tealCardAccent: Color,
     val surfaceContainerLow: Color,
     val surfaceContainer: Color,
     val surfaceContainerHigh: Color,
@@ -40,6 +57,8 @@ data class GSaathiExtendedColors(
 
 private val LightExtendedColors = GSaathiExtendedColors(
     secondaryText = LightSecondaryText,
+    userChatBubble = LightUserChatBubble,
+    onUserChatBubble = LightOnUserChatBubble,
     success = LightSuccess,
     onSuccess = LightOnSuccess,
     successContainer = LightSuccessContainer,
@@ -48,11 +67,10 @@ private val LightExtendedColors = GSaathiExtendedColors(
     onWarning = LightOnWarning,
     warningContainer = LightWarningContainer,
     onWarningContainer = LightOnWarningContainer,
-    violetAccent = LightVioletAccent,
-    violetContainer = LightVioletContainer,
-    onVioletContainer = LightOnVioletContainer,
-    blueCardBg = LightPrimaryContainer,
-    blueCardAccent = CivicBlue,
+    navyCardBg = LightPrimaryContainer,
+    navyCardAccent = LightPrimary,
+    tealCardBg = LightSecondaryContainer,
+    tealCardAccent = LightSecondary,
     surfaceContainerLow = LightSurfaceContainerLow,
     surfaceContainer = LightSurfaceContainer,
     surfaceContainerHigh = LightSurfaceContainerHigh,
@@ -60,6 +78,8 @@ private val LightExtendedColors = GSaathiExtendedColors(
 
 private val DarkExtendedColors = GSaathiExtendedColors(
     secondaryText = DarkSecondaryText,
+    userChatBubble = DarkUserChatBubble,
+    onUserChatBubble = DarkOnUserChatBubble,
     success = DarkSuccess,
     onSuccess = DarkOnSuccess,
     successContainer = DarkSuccessContainer,
@@ -68,17 +88,17 @@ private val DarkExtendedColors = GSaathiExtendedColors(
     onWarning = DarkOnWarning,
     warningContainer = DarkWarningContainer,
     onWarningContainer = DarkOnWarningContainer,
-    violetAccent = DarkVioletAccent,
-    violetContainer = DarkVioletContainer,
-    onVioletContainer = DarkOnVioletContainer,
-    blueCardBg = DarkPrimaryContainer,
-    blueCardAccent = DarkPrimary,
+    navyCardBg = DarkPrimaryContainer,
+    navyCardAccent = DarkPrimary,
+    tealCardBg = DarkSecondaryContainer,
+    tealCardAccent = DarkSecondary,
     surfaceContainerLow = DarkSurfaceContainerLow,
     surfaceContainer = DarkSurfaceContainer,
     surfaceContainerHigh = DarkSurfaceContainerHigh,
 )
 
 val LocalGSaathiColors = staticCompositionLocalOf { LightExtendedColors }
+val LocalGSaathiSpacing = staticCompositionLocalOf { GSaathiSpacing() }
 
 private val LightColorScheme = lightColorScheme(
     primary = LightPrimary,
@@ -150,10 +170,13 @@ val GSaathiShapes = Shapes(
 @Composable
 fun GSaathiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    interfaceLanguage: InterfaceLanguage = InterfaceLanguage.ENGLISH,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+    val spacing = GSaathiSpacing()
+    val typography = gsaathiTypographyFor(interfaceLanguage)
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -166,10 +189,13 @@ fun GSaathiTheme(
         }
     }
 
-    CompositionLocalProvider(LocalGSaathiColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalGSaathiColors provides extendedColors,
+        LocalGSaathiSpacing provides spacing,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = GSaathiTypography,
+            typography = typography,
             shapes = GSaathiShapes,
             content = content,
         )

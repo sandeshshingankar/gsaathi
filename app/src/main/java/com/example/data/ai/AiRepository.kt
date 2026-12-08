@@ -19,11 +19,6 @@ sealed interface AiStreamEvent {
     ) : AiStreamEvent
 }
 
-/**
- * Abstraction for GSaathi's generative AI engine.
- * Can be backed by Firebase AI Logic (`Firebase.ai`) once Firebase Terms of Service
- * are accepted and `ProvisionFirebase` completes successfully.
- */
 interface AiRepository {
     val isLiveAiEnabled: Boolean
     fun generateReplyStream(
@@ -35,10 +30,46 @@ interface AiRepository {
     ): Flow<AiStreamEvent>
 }
 
-/**
- * Structured multilingual preview implementation used until Firebase AI Logic
- * provisioning is completed. Surfaces clear notice metadata in UI.
- */
+object QueryLanguageDetector {
+    private val marathiDevanagariHints = listOf(
+        "माझ्या", "मला", "आहे", "आहेत", "सांगा", "कसा", "कशी", "कसे",
+        "तुमच्या", "तुम्ही", "कागदपत्रे", "शेतकरी", "शेतकऱ्यां", "शिष्यवृत्ती",
+        "अर्ज", "नोंद", "मिळेल", "हवी", "कोणत्या", "माहिती", "पाहिजे",
+    )
+    private val hindiDevanagariHints = listOf(
+        "मुझे", "मेरी", "मेरा", "किसान", "किसानों", "छात्रवृत्ति", "बताएं", "बताइए",
+        "कैसे", "के लिए", "हूँ", "है", "हैं", "करें", "करना", "दस्तावेज़",
+        "दस्तावेज", "आवेदन", "जांचें", "मिलेगी", "योजनाएँ", "योजनाओं",
+    )
+    private val romanMarathiHints = listOf(
+        "mala", "majhi", "majhya", "shetkari", "shishyavritti", "kagazpatre", "kashi", "kasa", "pahije", "ahe",
+    )
+    private val romanHindiHints = listOf(
+        "mujhe", "meri", "mera", "kisan", "chhatravritti", "kaise", "aavedan", "dastavez", "bataiye", "batao", "hai",
+    )
+
+    fun detectResponseLanguage(prompt: String, preferred: AppLanguage): AppLanguage {
+        if (preferred != AppLanguage.AUTO) return preferred
+        val hasDevanagari = prompt.any { it in '\u0900'..'\u097F' }
+        if (hasDevanagari) {
+            val marathiScore = marathiDevanagariHints.count { it in prompt }
+            val hindiScore = hindiDevanagariHints.count { it in prompt }
+            return if (marathiScore > hindiScore) AppLanguage.MARATHI else AppLanguage.HINDI
+        }
+        val words = prompt.lowercase()
+            .split(Regex("[^a-z0-9]+"))
+            .filter { it.isNotEmpty() }
+            .toSet()
+        val romanMrScore = romanMarathiHints.count { it in words }
+        val romanHiScore = romanHindiHints.count { it in words }
+        return when {
+            romanMrScore > romanHiScore -> AppLanguage.MARATHI
+            romanHiScore > romanMrScore -> AppLanguage.HINDI
+            else -> AppLanguage.ENGLISH
+        }
+    }
+}
+
 class SampleSchemeAiRepository : AiRepository {
     override val isLiveAiEnabled: Boolean = false
 
@@ -49,7 +80,7 @@ class SampleSchemeAiRepository : AiRepository {
         userProfile: UserProfile,
         history: List<ChatMessage>,
     ): Flow<AiStreamEvent> = flow {
-        val detectedLang = detectResponseLanguage(prompt, language)
+        val detectedLang = QueryLanguageDetector.detectResponseLanguage(prompt, language)
         val payload = buildSamplePayload(prompt, attachmentName, detectedLang, userProfile)
 
         val words = payload.text.split(" ")
@@ -75,14 +106,6 @@ class SampleSchemeAiRepository : AiRepository {
         )
     }
 
-    private fun detectResponseLanguage(prompt: String, preferred: AppLanguage): AppLanguage {
-        if (preferred != AppLanguage.AUTO) return preferred
-        val hasDevanagari = prompt.any { it in '\u0900'..'\u097F' }
-        if (!hasDevanagari) return AppLanguage.ENGLISH
-        val marathiHints = listOf("माझ्या", "शेतकरी", "शिष्यवृत्ती", "पात्रता", "अर्ज", "योजना", "आहे", "मला", "कसा")
-        return if (marathiHints.any { it in prompt }) AppLanguage.MARATHI else AppLanguage.HINDI
-    }
-
     private data class SamplePayload(
         val text: String,
         val schemeName: String?,
@@ -100,48 +123,49 @@ class SampleSchemeAiRepository : AiRepository {
         val lower = prompt.lowercase()
         val attachmentNote = if (!attachmentName.isNullOrBlank()) {
             when (lang) {
-                AppLanguage.MARATHI -> "\n\n📎 संलग्न दस्तऐवज: **$attachmentName** (नमुना तपासणीसाठी नोंदवले)."
-                AppLanguage.HINDI -> "\n\n📎 संलग्न दस्तावेज़: **$attachmentName** (नमूना समीक्षा के लिए दर्ज किया गया)।"
-                else -> "\n\n📎 Attached document: **$attachmentName** (noted for sample eligibility preview)."
+                AppLanguage.MARATHI -> "\n\nसंलग्न दस्तऐवज: **$attachmentName** (नमुना तपासणीसाठी नोंदवले)."
+                AppLanguage.HINDI -> "\n\nसंलग्न दस्तावेज़: **$attachmentName** (नमूना समीक्षा के लिए दर्ज किया गया)।"
+                else -> "\n\nAttached document: **$attachmentName** (recorded for sample preview; OCR is not active offline)."
             }
         } else ""
 
         return when {
-            "scholar" in lower || "student" in lower || "शिष्यवृत्ती" in prompt || "छात्रवृत्ति" in prompt -> {
+            "scholar" in lower || "student" in lower || "shishyavritti" in lower || "chhatravritti" in lower ||
+                "शिष्यवृत्ती" in prompt || "छात्रवृत्ति" in prompt -> {
                 val body = when (lang) {
                     AppLanguage.MARATHI -> """
-                        [नमुना प्रतिसाद] ${profile.location} मधील विद्यार्थ्यांसाठी प्रमुख शिष्यवृत्ती:
+                        ${profile.location} मधील विद्यार्थ्यांसाठी संदर्भ शिष्यवृत्ती योजना (नमुना माहिती):
 
                         1. **राजर्षी छत्रपती शाहू महाराज शिक्षण शुल्क शिष्यवृत्ती (EBC / EWS)**
                         • लाभ: मान्यताप्राप्त व्यावसायिक व पदवी अभ्यासक्रमांच्या शैक्षणिक शुल्कात ५०% ते १००% सवलत.
-                        • पात्रता: कुटुंबाचे वार्षिक उत्पन्न ₹८ लाखांपेक्षा कमी (${profile.annualIncome} प्रोफाइलनुसार पात्र).
+                        • सामान्य अट: कुटुंबाचे वार्षिक उत्पन्न ₹८ लाखांपेक्षा कमी असणे आवश्यक (अधिकृत पोर्टलवर अटी तपासा).
 
                         2. **पोस्ट-मॅट्रिक शिष्यवृत्ती (MahaDBT / NSP)**
-                        • आवश्यक कागदपत्रे: आधार कार्ड, उत्पन्नाचा दाखला, मागील वर्षाची गुणपत्रिका आणि बँक पासबुक.
+                        • सामान्य कागदपत्रे: आधार कार्ड, उत्पन्नाचा दाखला, मागील वर्षाची गुणपत्रिका आणि बँक पासबुक.
 
                         अधिकृत पोर्टल: mahadbt.maharashtra.gov.in$attachmentNote
                     """.trimIndent()
                     AppLanguage.HINDI -> """
-                        [नमूना उत्तर] ${profile.location} के छात्रों के लिए प्रमुख छात्रवृत्तियाँ:
+                        ${profile.location} के छात्रों के लिए संदर्भ छात्रवृत्ति योजनाएँ (नमूना जानकारी):
 
                         1. **पोस्ट-मैट्रिक छात्रवृत्ति (NSP / राज्य DBT)**
-                        • लाभ: ट्यूशन फीस प्रतिपूर्ति एवं वार्षिक भत्ता।
-                        • पात्रता: आपकी प्रोफ़ाइल (${profile.annualIncome} वार्षिक आय, ${profile.category}) के अनुसार प्राथमिक पात्रता पूरी होती है।
+                        • लाभ: पात्र पाठ्यक्रमों के लिए ट्यूशन फीस प्रतिपूर्ति एवं वार्षिक भत्ता।
+                        • सामान्य शर्त: प्रोफ़ाइल (${profile.annualIncome} आय, ${profile.category}) के अनुसार आधिकारिक पोर्टल पर पात्रता जांचें।
 
                         2. **PM-USP केंद्रीय क्षेत्र योजना**
-                        • आवश्यक दस्तावेज़: आधार कार्ड, आय प्रमाण पत्र, अंकतालिका, बैंक खाता (आधार से लिंक)।
+                        • आवश्यक दस्तावेज़: आधार कार्ड, आय प्रमाण पत्र, अंकतालिका, और आधार से जुड़ा बैंक खाता।
 
                         आधिकारिक पोर्टल: scholarships.gov.in$attachmentNote
                     """.trimIndent()
                     else -> """
-                        [Sample Preview] Top scholarship options matching your profile (${profile.location}, ${profile.annualIncome}):
+                        Sample scholarship options to review for ${profile.location}:
 
                         1. **Post-Matric & EWS Tuition Scholarship (MahaDBT / NSP)**
-                        • Benefit: 50%–100% tuition fee waiver plus maintenance allowance for eligible undergraduate & diploma courses.
-                        • Eligibility: Family income under ₹8,00,000/year and valid domicile certificate of ${profile.location}.
+                        • Benefit: 50%–100% tuition fee waiver plus maintenance allowance for eligible UG & diploma courses.
+                        • Typical criteria: Family income threshold (commonly up to ₹8,00,000/yr) and state domicile — verify exact rules on the portal.
 
                         2. **Central Sector Scheme of Scholarship (PM-USP)**
-                        • Documents needed: Aadhaar card, Income certificate, Domicile, previous mark sheet, and Aadhaar-seeded bank passbook.
+                        • Common documents: Aadhaar card, Income certificate, Domicile certificate, previous mark sheet, and Aadhaar-seeded bank passbook.
 
                         Official portal: scholarships.gov.in$attachmentNote
                     """.trimIndent()
@@ -159,14 +183,15 @@ class SampleSchemeAiRepository : AiRepository {
                 )
             }
 
-            "farmer" in lower || "agri" in lower || "kisan" in lower || "शेतकरी" in prompt || "किसान" in prompt -> {
+            "farmer" in lower || "agri" in lower || "kisan" in lower || "shetkari" in lower ||
+                "शेतकरी" in prompt || "किसान" in prompt -> {
                 val body = when (lang) {
                     AppLanguage.MARATHI -> """
-                        [नमुना प्रतिसाद] शेतकरी बांधवांसाठी महत्त्वाच्या सरकारी योजना:
+                        शेतकरी बांधवांसाठी प्रमुख सरकारी योजना (नमुना संदर्भ):
 
                         1. **पीएम-किसान सन्मान निधी (PM-KISAN) आणि नमो शेतकरी महासन्मान निधी**
-                        • लाभ: केंद्राकडून ₹६,००० + ${profile.location} राज्याकडून ₹६,००० (एकूण ₹१२,००० प्रति वर्ष).
-                        • पात्रता: ७/१२ उतारा व ई-केवायसी (e-KYC) पूर्ण असणे आवश्यक.
+                        • लाभ: केंद्राकडून ₹६,००० व पात्र राज्यांत अतिरिक्त सहाय्य थेट बँक खात्यात (DBT).
+                        • सामान्य अट: स्वतःच्या नावावर ७/१२ जमीन उतारा व आधार e-KYC पूर्ण असणे आवश्यक.
 
                         2. **प्रधानमंत्री फसल विमा योजना (PMFBY)**
                         • लाभ: नैसर्गिक आपत्तीमुळे पिकांचे नुकसान झाल्यास विमा संरक्षण.
@@ -174,11 +199,11 @@ class SampleSchemeAiRepository : AiRepository {
                         पोर्टल: pmkisan.gov.in$attachmentNote
                     """.trimIndent()
                     AppLanguage.HINDI -> """
-                        [नमूना उत्तर] किसानों के लिए प्रमुख सरकारी योजनाएँ:
+                        किसानों के लिए प्रमुख सरकारी योजनाएँ (नमूना संदर्भ):
 
                         1. **पीएम-किसान सम्मान निधि (PM-KISAN)**
-                        • लाभ: प्रति वर्ष ₹6,000 (तीन किस्तों में सीधे बैंक खाते में)।
-                        • पात्रता: भूमि अभिलेख (7/12 या खतौनी) और आधार e-KYC अनिवार्य।
+                        • लाभ: पात्र किसान परिवारों को प्रति वर्ष ₹6,000 (तीन किस्तों में सीधे बैंक खाते में)।
+                        • सामान्य शर्त: भूमि अभिलेख (7/12 या खतौनी) और आधार e-KYC अनिवार्य।
 
                         2. **प्रधानमंत्री फसल बीमा योजना (PMFBY)**
                         • लाभ: सूखा, ओलावृष्टि या बाढ़ से फसल क्षति पर बीमा सहायता।
@@ -186,14 +211,14 @@ class SampleSchemeAiRepository : AiRepository {
                         पोर्टल: pmkisan.gov.in$attachmentNote
                     """.trimIndent()
                     else -> """
-                        [Sample Preview] Key government schemes for farmers in ${profile.location}:
+                        Sample agriculture & farmer welfare schemes for ${profile.location}:
 
                         1. **PM-KISAN & Namo Shetkari Mahasanman Nidhi**
-                        • Benefit: ₹6,000/year from Central Government + ₹6,000/year state top-up in Maharashtra (₹12,000 total via DBT).
-                        • Eligibility: Landholding record (7/12 extract), Aadhaar e-KYC, and NPCI-mapped bank account.
+                        • Benefit: ₹6,000/year from Central Government plus applicable state top-up via DBT.
+                        • Typical criteria: Cultivable landholding record (7/12 extract), Aadhaar e-KYC, and NPCI-mapped bank account.
 
                         2. **Pradhan Mantri Fasal Bima Yojana (PMFBY)**
-                        • Benefit: Low-premium crop insurance against drought, unseasonal rain, and post-harvest losses.
+                        • Benefit: Crop insurance coverage against drought, unseasonal rain, and post-harvest losses.
 
                         Official portal: pmkisan.gov.in$attachmentNote
                     """.trimIndent()
@@ -202,7 +227,7 @@ class SampleSchemeAiRepository : AiRepository {
                     text = body,
                     schemeName = "PM-KISAN Samman Nidhi",
                     portalUrl = "https://pmkisan.gov.in",
-                    categoryTag = "Agriculture",
+                    categoryTag = "Farmers",
                     followUps = when (lang) {
                         AppLanguage.MARATHI -> listOf("e-KYC कसे पूर्ण करावे?", "पीक विमा अंतिम तारीख सांगा")
                         AppLanguage.HINDI -> listOf("e-KYC कैसे पूरा करें?", "फसल बीमा आवेदन प्रक्रिया")
@@ -211,39 +236,49 @@ class SampleSchemeAiRepository : AiRepository {
                 )
             }
 
-            "eligib" in lower || "पात्र" in prompt || "योग्य" in prompt -> {
+            "eligib" in lower || "patrata" in lower || "patr" in lower || "पात्र" in prompt || "योग्य" in prompt -> {
                 val body = when (lang) {
                     AppLanguage.MARATHI -> """
-                        [नमुना प्रतिसाद] तुमच्या जतन केलेल्या प्रोफाइलनुसार प्राथमिक पात्रता तपासणी:
-                        • राज्य: ${profile.location}
+                        तुमच्या स्थानिक प्रोफाइल माहितीवर आधारित नमुना पात्रता मार्गदर्शन:
+                        • ठिकाण: ${profile.location}
                         • व्यवसाय: ${profile.occupation}
                         • वार्षिक उत्पन्न: ${profile.annualIncome}
                         • प्रवर्ग: ${profile.category}
 
-                        या माहितीनुसार तुम्ही **EWS शैक्षणिक शिष्यवृत्ती**, **आयुष्मान भारत (PM-JAY)** आणि **पीएम-किसान / कृषी अनुदान** योजनांसाठी पात्र ठरू शकता. अचूक तपासणीसाठी तुमचे उत्पन्न किंवा जात प्रमाणपत्र जोडा.$attachmentNote
+                        अंदाजे लागू होऊ शकणाऱ्या योजना:
+                        1. **राज्य व केंद्रीय शैक्षणिक शिष्यवृत्ती** (विद्यार्थी व उत्पन्न निकषांनुसार)
+                        2. **आयुष्मान भारत (PM-JAY)** (पात्र कुटुंबांसाठी आरोग्य संरक्षण)
+                        3. **पीएम-किसान / कृषी सहाय्य योजना** (जमीन नोंद असल्यास)
+
+                        टीप: ही अंतिम पात्रता हमी नाही. अचूक तपासणीसाठी अधिकृत पोर्टलवर माहिती तपासा.$attachmentNote
                     """.trimIndent()
                     AppLanguage.HINDI -> """
-                        [नमूना उत्तर] आपकी प्रोफ़ाइल के आधार पर प्रारंभिक पात्रता जाँच:
-                        • राज्य: ${profile.location}
-                        • पेशा: ${profile.occupation}
+                        आपकी स्थानीय प्रोफ़ाइल जानकारी के आधार पर नमूना पात्रता मार्गदर्शन:
+                        • स्थान: ${profile.location}
+                        • व्यवसाय: ${profile.occupation}
                         • वार्षिक आय: ${profile.annualIncome}
                         • वर्ग: ${profile.category}
 
-                        इसके अनुसार आप **पोस्ट-मैट्रिक छात्रवृत्ति**, **आयुष्मान भारत (PM-JAY)** और **कृषि सहायता योजनाओं** के लिए पात्र हो सकते हैं।$attachmentNote
+                        संभावित योजना श्रेणियाँ:
+                        1. **पोस्ट-मैट्रिक छात्रवृत्ति** (आय व श्रेणी नियमों के अनुसार)
+                        2. **आयुष्मान भारत (PM-JAY)** (पात्र परिवारों के लिए स्वास्थ्य बीमा)
+                        3. **कृषि एवं किसान सहायता योजनाएँ** (भूमि अभिलेख होने पर)
+
+                        नोट: यह अंतिम पात्रता पुष्टि नहीं है; कृपया आधिकारिक पोर्टल पर सत्यापन करें।$attachmentNote
                     """.trimIndent()
                     else -> """
-                        [Sample Preview] Eligibility check based on your saved profile:
-                        • State: ${profile.location}
+                        Sample eligibility preview using your saved local profile:
+                        • Location: ${profile.location}
                         • Occupation: ${profile.occupation}
                         • Annual Income: ${profile.annualIncome}
                         • Category: ${profile.category}
 
-                        You likely qualify for:
-                        1. **State & Central Post-Matric Scholarships** (Income threshold met)
-                        2. **Ayushman Bharat / Mahatma Jyotirao Phule Jan Arogya Yojana** (₹5 lakh health cover)
-                        3. **PM-KISAN / State Farmer Welfare Support** (if landholding applies)
+                        Scheme categories worth checking:
+                        1. **State & Central Post-Matric Scholarships** (subject to income and enrollment rules)
+                        2. **Ayushman Bharat (PM-JAY)** (up to ₹5 lakh health cover for eligible families)
+                        3. **PM-KISAN / Farmer Welfare Support** (if landholding records apply)
 
-                        Tip: You can edit these details anytime in Profile & Settings or attach an income certificate.$attachmentNote
+                        Note: This is offline sample guidance, not an official eligibility guarantee. Always confirm on myscheme.gov.in.$attachmentNote
                     """.trimIndent()
                 }
                 SamplePayload(
@@ -251,32 +286,36 @@ class SampleSchemeAiRepository : AiRepository {
                     schemeName = "Ayushman Bharat (PM-JAY)",
                     portalUrl = "https://beneficiary.nha.gov.in",
                     categoryTag = "Eligibility",
-                    followUps = listOf("Check health cover documents", "Find student schemes"),
+                    followUps = when (lang) {
+                        AppLanguage.MARATHI -> listOf("आरोग्य कार्ड कागदपत्रे पहा", "विद्यार्थी योजना शोधा")
+                        AppLanguage.HINDI -> listOf("स्वास्थ्य योजना दस्तावेज़ देखें", "छात्र योजनाएँ खोजें")
+                        else -> listOf("Check health cover documents", "Find student schemes")
+                    },
                 )
             }
 
             else -> {
                 val body = when (lang) {
                     AppLanguage.MARATHI -> """
-                        [नमुना प्रतिसाद] सरकारी योजनेसाठी अर्ज करण्याची सामान्य प्रक्रिया:
+                        सरकारी योजनेसाठी अर्ज करण्याची सामान्य प्रक्रिया (नमुना मार्गदर्शक):
 
-                        १. **कागदपत्रे तयार ठेवा**: आधार कार्ड, उत्पन्नाचा दाखला, रहिवासी प्रमाणपत्र, आणि बँक पासबुक.
-                        २. **अधिकृत पोर्टलवर नोंदणी**: myscheme.gov.in किंवा mahadbt.maharashtra.gov.in वर आधार ओटीपीद्वारे लॉगिन करा.
-                        ३. **अर्ज व कागदपत्रे अपलोड**: सर्व माहिती तपासून अर्ज सबमिट करा आणि अर्जाचा क्रमांक जतन करा.$attachmentNote
+                        1. **कागदपत्रे तयार ठेवा**: आधार कार्ड, उत्पन्नाचा दाखला, रहिवासी प्रमाणपत्र, आणि बँक पासबुक.
+                        2. **अधिकृत पोर्टलवर नोंदणी**: myscheme.gov.in किंवा mahadbt.maharashtra.gov.in वर नोंदणी करा.
+                        3. **अर्ज व कागदपत्रे अपलोड**: सर्व माहिती तपासून अर्ज सादर करा आणि संदर्भ क्रमांक जतन करा.$attachmentNote
                     """.trimIndent()
                     AppLanguage.HINDI -> """
-                        [नमूना उत्तर] किसी भी सरकारी योजना में आवेदन करने के आसान चरण:
+                        सरकारी योजना में आवेदन करने के सामान्य चरण (नमूना गाइड):
 
                         1. **दस्तावेज़ तैयार करें**: आधार कार्ड, आय प्रमाण पत्र, निवास प्रमाण पत्र और बैंक पासबुक।
                         2. **आधिकारिक पोर्टल पर पंजीकरण**: myscheme.gov.in या राज्य के DBT पोर्टल पर लॉगिन करें।
-                        3. **फ़ॉर्म जमा करें**: विवरण जाँचकर दस्तावेज़ अपलोड करें और रसीद नंबर सुरक्षित रखें।$attachmentNote
+                        3. **आवेदन जमा करें**: विवरण जाँचकर दस्तावेज़ अपलोड करें और रसीद क्रमांक सुरक्षित रखें।$attachmentNote
                     """.trimIndent()
                     else -> """
-                        [Sample Preview] Here is the standard step-by-step guide to apply for Indian government schemes:
+                        General step-by-step guide to apply for government schemes (Sample Preview):
 
-                        1. **Verify Eligibility**: Match your state (${profile.location}), income (${profile.annualIncome}), and category (${profile.category}) on **myScheme.gov.in**.
-                        2. **Keep Core Documents Ready**: Aadhaar card (mobile linked), Income & Domicile certificates, and Aadhaar-seeded bank account.
-                        3. **Submit on Official Portal**: Register via Aadhaar OTP on the state DBT or national portal, upload clear scans, and save the application ID to track DBT status.$attachmentNote
+                        1. **Check Official Criteria**: Match your state (${profile.location}), income (${profile.annualIncome}), and category (${profile.category}) on myscheme.gov.in.
+                        2. **Prepare Core Documents**: Keep Aadhaar card (mobile linked), Income & Domicile certificates, and bank account details ready.
+                        3. **Apply Only on Official Portals**: Submit on the state DBT or central portal and save the acknowledgment ID for tracking.$attachmentNote
                     """.trimIndent()
                 }
                 SamplePayload(
