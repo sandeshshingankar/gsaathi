@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">GSaathi</string>
+    <string name="greeting_title">Hello! I\'m GSaathi.</string>
+    <string name="greeting_subtitle">How can I help you today?</string>
+    <string name="prompt_scholarships">Find scholarships for me</string>
+    <string name="prompt_farmers">Government schemes for farmers</string>
+    <string name="prompt_eligibility">Check my eligibility</string>
+    <string name="prompt_apply">Help me apply for a scheme</string>
+    <string name="composer_placeholder">Ask anything about government schemes…</string>
+    <string name="composer_language_hint">Replies in English, मराठी &amp; हिंदी automatically</string>
+    <string name="cd_open_drawer">Open navigation drawer</string>
+    <string name="cd_new_chat">Start new chat</string>
+    <string name="cd_open_profile">Open profile and settings</string>
+    <string name="cd_attach_document">Attach document</string>
+    <string name="cd_voice_input">Voice input</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_gsaathi_logo">GSaathi logo</string>
+    <string name="cd_gsaathi_sparkle">GSaathi AI assistant emblem</string>
+    <string name="drawer_new_chat">New Chat</string>
+    <string name="drawer_recent_chats">Recent Conversations</string>
+    <string name="drawer_saved_schemes">Saved Schemes</string>
+    <string name="drawer_no_chats">No conversations yet. Ask about a scholarship or scheme to begin.</string>
+    <string name="profile_settings_title">Profile &amp; Settings</string>
+    <string name="ai_preview_notice">Sample preview mode: Firebase Terms of Service must be accepted in Firebase Console to enable live Gemini AI.</string>
+</resources>

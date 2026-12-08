@@ -1,0 +1,6 @@
+{
+  "name": "GSaathi",
+  "description": "Multilingual AI assistant for discovering and applying to Indian government schemes and scholarships in English, Marathi, and Hindi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
