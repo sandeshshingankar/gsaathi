@@ -10,7 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ai.AiRepository
 import com.example.data.ai.AiStreamEvent
-import com.example.data.ai.SampleSchemeAiRepository
+import com.example.data.ai.BackendAiRepository
+import com.example.data.network.GSaathiBackendClient
 import com.example.data.local.GSaathiDatabase
 import com.example.data.local.UserPreferencesRepository
 import com.example.data.model.AppLanguage
@@ -45,13 +46,21 @@ sealed interface AiChatUiState {
     data class Error(val message: String) : AiChatUiState
 }
 
+sealed interface BackendConnectionState {
+    data object Idle : BackendConnectionState
+    data object Testing : BackendConnectionState
+    data class Connected(val message: String) : BackendConnectionState
+    data class Degraded(val message: String) : BackendConnectionState
+    data class Failed(val message: String) : BackendConnectionState
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class GSaathiViewModel(application: Application) : AndroidViewModel(application) {
 
     private val database = GSaathiDatabase.getInstance(application)
     private val chatRepository = ChatRepository(database.chatDao())
     private val prefsRepository = UserPreferencesRepository(application)
-    private val aiRepository: AiRepository = SampleSchemeAiRepository()
+    private val aiRepository: AiRepository = BackendAiRepository()
 
     val isLiveAiEnabled: Boolean get() = aiRepository.isLiveAiEnabled
     val discoverSchemes: List<DiscoverScheme> = chatRepository.getDiscoverSchemesCatalog()
@@ -180,6 +189,9 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
 
     private val _streamState = MutableStateFlow<AiChatUiState>(AiChatUiState.Idle)
     val streamState: StateFlow<AiChatUiState> = _streamState.asStateFlow()
+
+    private val _backendConnectionState = MutableStateFlow<BackendConnectionState>(BackendConnectionState.Idle)
+    val backendConnectionState: StateFlow<BackendConnectionState> = _backendConnectionState.asStateFlow()
 
     private var activeGenerationJob: Job? = null
     private var lastFailedPrompt: String? = null
@@ -320,6 +332,7 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
                     language = AppLanguage.AUTO,
                     userProfile = profile,
                     history = history,
+                    conversationKey = "conv-$conversationId",
                 ).collect { event ->
                     when (event) {
                         is AiStreamEvent.Chunk -> {
@@ -464,6 +477,46 @@ class GSaathiViewModel(application: Application) : AndroidViewModel(application)
     fun resetDisplayPreferences() {
         viewModelScope.launch {
             prefsRepository.resetUserSession()
+        }
+    }
+
+    fun saveAndTestBackendUrl(rawUrl: String) {
+        val trimmed = rawUrl.trim()
+        val service = GSaathiBackendClient.createService(trimmed).getOrElse { err ->
+            _backendConnectionState.value = BackendConnectionState.Failed(
+                err.message ?: "Invalid backend URL."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _backendConnectionState.value = BackendConnectionState.Testing
+            prefsRepository.updateBackendBaseUrl(trimmed)
+            runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    service.checkReadiness()
+                }
+            }.onSuccess { response ->
+                if (response.isSuccessful) {
+                    val body = response.body()
+                    val model = body?.geminiModel?.takeIf { it.isNotBlank() } ?: "gemini"
+                    _backendConnectionState.value = BackendConnectionState.Connected(
+                        "Connected • PostgreSQL & Gemini ($model) ready"
+                    )
+                } else {
+                    val parsed = GSaathiBackendClient.parseReadinessError(response.errorBody()?.string())
+                    val issues = buildList {
+                        if (parsed?.databaseReady == false) add("PostgreSQL unavailable")
+                        if (parsed?.geminiConfigured == false) add("GEMINI_API_KEY missing")
+                    }.ifEmpty { listOf("HTTP ${response.code()}") }
+                    _backendConnectionState.value = BackendConnectionState.Degraded(
+                        "Backend reachable, not ready: ${issues.joinToString(", ")}"
+                    )
+                }
+            }.onFailure { err ->
+                _backendConnectionState.value = BackendConnectionState.Failed(
+                    err.localizedMessage ?: "Cannot reach backend at $trimmed"
+                )
+            }
         }
     }
 

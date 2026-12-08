@@ -1,8 +1,9 @@
 package com.example
 
 import androidx.compose.ui.graphics.Color
+import com.example.data.ai.BackendAiRepository
+import com.example.data.ai.BackendServiceException
 import com.example.data.ai.QueryLanguageDetector
-import com.example.data.ai.SampleSchemeAiRepository
 import com.example.data.model.AppLanguage
 import com.example.data.model.ApplicationStatus
 import com.example.data.model.InterfaceLanguage
@@ -72,7 +73,6 @@ import com.example.ui.theme.localizedStringsFor
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -196,6 +196,11 @@ class GSaathiAuditUnitTest {
             AppLanguage.HINDI,
             QueryLanguageDetector.detectResponseLanguage("mujhe chhatravritti yojana bataiye", AppLanguage.AUTO),
         )
+        assertEquals("english", QueryLanguageDetector.detectBackendLanguageCode("Find scholarships", AppLanguage.AUTO))
+        assertEquals("marathi", QueryLanguageDetector.detectBackendLanguageCode("माझ्यासाठी शेतकरी योजना सांगा", AppLanguage.AUTO))
+        assertEquals("hindi", QueryLanguageDetector.detectBackendLanguageCode("किसानों के लिए योजना बताएं", AppLanguage.AUTO))
+        assertEquals("roman_marathi", QueryLanguageDetector.detectBackendLanguageCode("mala shetkari yojana pahije", AppLanguage.AUTO))
+        assertEquals("roman_hindi", QueryLanguageDetector.detectBackendLanguageCode("mujhe chhatravritti yojana bataiye", AppLanguage.AUTO))
     }
 
     @Test
@@ -212,20 +217,23 @@ class GSaathiAuditUnitTest {
     }
 
     @Test
-    fun sampleRepository_alwaysMarksPreviewPlaceholderNotice() = runBlocking {
-        val repo = SampleSchemeAiRepository()
-        assertFalse(repo.isLiveAiEnabled)
-        val events = repo.generateReplyStream(
-            prompt = "Government schemes for farmers",
-            attachmentName = null,
-            language = AppLanguage.AUTO,
-            userProfile = UserProfile(),
-            history = emptyList(),
-        ).toList()
-        val completed = events.filterIsInstance<com.example.data.ai.AiStreamEvent.Completed>().single()
-        assertTrue(completed.isPlaceholderNotice)
-        assertTrue(!completed.portalUrl.isNullOrBlank())
-        assertTrue(completed.suggestedFollowUps.isNotEmpty())
+    fun backendRepository_isLiveEnabledAndRejectsInvalidUrlWithoutFakeReply() = runBlocking {
+        val repo = BackendAiRepository()
+        assertTrue(repo.isLiveAiEnabled)
+        var thrown: BackendServiceException? = null
+        try {
+            repo.generateReplyStream(
+                prompt = "Government schemes for farmers",
+                attachmentName = null,
+                language = AppLanguage.AUTO,
+                userProfile = UserProfile(backendBaseUrl = "ftp://invalid-host"),
+                history = emptyList(),
+                conversationKey = "conv-test",
+            ).toList()
+        } catch (e: BackendServiceException) {
+            thrown = e
+        }
+        assertTrue("Expected BackendServiceException for invalid URL", thrown != null)
     }
 
     @Test

@@ -96,6 +96,7 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
     val composerText by viewModel.composerText.collectAsStateWithLifecycle()
     val pendingAttachment by viewModel.pendingAttachment.collectAsStateWithLifecycle()
     val streamState by viewModel.streamState.collectAsStateWithLifecycle()
+    val backendConnectionState by viewModel.backendConnectionState.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
 
     val strings = remember(userProfile.interfaceLanguage) {
@@ -364,6 +365,8 @@ fun GSaathiApp(viewModel: GSaathiViewModel = viewModel()) {
                         },
                         onRemoveSavedScheme = viewModel::removeSavedScheme,
                         onResetPreferences = viewModel::resetDisplayPreferences,
+                        backendConnectionState = backendConnectionState,
+                        onSaveAndTestBackend = viewModel::saveAndTestBackendUrl,
                     )
                 }
 

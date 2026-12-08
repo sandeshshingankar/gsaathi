@@ -70,6 +70,7 @@ import com.example.data.model.InterfaceLanguage
 import com.example.data.model.SavedScheme
 import com.example.data.model.ThemePreference
 import com.example.data.model.UserProfile
+import com.example.ui.BackendConnectionState
 import com.example.ui.theme.LocalGSaathiColors
 import com.example.ui.theme.LocalGSaathiSpacing
 import com.example.ui.theme.LocalizedUiStrings
@@ -100,6 +101,8 @@ fun ProfileSettingsScreen(
     onRemoveSavedScheme: (Long) -> Unit,
     onResetPreferences: () -> Unit,
     modifier: Modifier = Modifier,
+    backendConnectionState: BackendConnectionState = BackendConnectionState.Idle,
+    onSaveAndTestBackend: (String) -> Unit = {},
 ) {
     val extendedColors = LocalGSaathiColors.current
     val spacing = LocalGSaathiSpacing.current
@@ -397,6 +400,70 @@ fun ProfileSettingsScreen(
                                 onClick = { showHelpDialog = true },
                                 modifier = Modifier.testTag("row_help_support"),
                             )
+                        }
+                    }
+                }
+
+                // Backend API endpoint configuration (for emulator 10.0.2.2 or LAN FastAPI host)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    var backendUrlInput by remember(userProfile.backendBaseUrl) {
+                        mutableStateOf(userProfile.backendBaseUrl)
+                    }
+                    Text(
+                        text = "Backend Server (FastAPI)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = backendUrlInput,
+                                onValueChange = { backendUrlInput = it },
+                                label = { Text("Server Base URL") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("backend_url_input"),
+                            )
+                            val (statusText, statusColor) = when (backendConnectionState) {
+                                BackendConnectionState.Idle ->
+                                    "Use http://10.0.2.2:8000 on Android emulator or your machine LAN IP." to extendedColors.secondaryText
+                                BackendConnectionState.Testing ->
+                                    "Checking /ready endpoint…" to MaterialTheme.colorScheme.primary
+                                is BackendConnectionState.Connected ->
+                                    backendConnectionState.message to extendedColors.success
+                                is BackendConnectionState.Degraded ->
+                                    backendConnectionState.message to extendedColors.warning
+                                is BackendConnectionState.Failed ->
+                                    backendConnectionState.message to MaterialTheme.colorScheme.error
+                            }
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = statusColor,
+                            )
+                            OutlinedButton(
+                                onClick = { onSaveAndTestBackend(backendUrlInput) },
+                                enabled = backendConnectionState !is BackendConnectionState.Testing,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("test_backend_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            ) {
+                                Text("Save & Test Connection")
+                            }
                         }
                     }
                 }

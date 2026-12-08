@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.AppLanguage
+import com.example.data.model.DEFAULT_BACKEND_BASE_URL
 import com.example.data.model.InterfaceLanguage
 import com.example.data.model.ThemePreference
 import com.example.data.model.UserProfile
@@ -32,6 +33,7 @@ class UserPreferencesRepository(private val context: Context) {
         val NOTIFY_UPDATES = booleanPreferencesKey("notify_updates")
         val NOTIFY_DEADLINES = booleanPreferencesKey("notify_deadlines")
         val HAS_SEEDED_DATA = booleanPreferencesKey("has_seeded_data")
+        val BACKEND_BASE_URL = stringPreferencesKey("backend_base_url")
     }
 
     val userProfile: Flow<UserProfile> = context.dataStore.data.map { prefs ->
@@ -53,6 +55,7 @@ class UserPreferencesRepository(private val context: Context) {
                 .getOrDefault(ThemePreference.LIGHT),
             notifyApplicationUpdates = prefs[Keys.NOTIFY_UPDATES] ?: true,
             notifyDeadlineAlerts = prefs[Keys.NOTIFY_DEADLINES] ?: false,
+            backendBaseUrl = prefs[Keys.BACKEND_BASE_URL]?.takeIf { it.isNotBlank() } ?: DEFAULT_BACKEND_BASE_URL,
         )
     }
 
@@ -81,6 +84,12 @@ class UserPreferencesRepository(private val context: Context) {
             prefs[Keys.OCCUPATION] = occupation.trim().ifEmpty { "Citizen" }
             prefs[Keys.ANNUAL_INCOME] = annualIncome.trim().ifEmpty { "₹2,50,000" }
             prefs[Keys.CATEGORY] = category.trim().ifEmpty { "General" }
+        }
+    }
+
+    suspend fun updateBackendBaseUrl(baseUrl: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.BACKEND_BASE_URL] = baseUrl.trim().ifEmpty { DEFAULT_BACKEND_BASE_URL }
         }
     }
 

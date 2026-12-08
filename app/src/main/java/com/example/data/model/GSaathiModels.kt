@@ -19,6 +19,8 @@ enum class ThemePreference(val label: String) {
     SYSTEM("System"),
 }
 
+const val DEFAULT_BACKEND_BASE_URL = "http://10.0.2.2:8000"
+
 data class UserProfile(
     val fullName: String = "Sandesh",
     val phoneNumber: String = "+91 98234 56410",
@@ -31,6 +33,7 @@ data class UserProfile(
     val themePreference: ThemePreference = ThemePreference.LIGHT,
     val notifyApplicationUpdates: Boolean = true,
     val notifyDeadlineAlerts: Boolean = false,
+    val backendBaseUrl: String = DEFAULT_BACKEND_BASE_URL,
 ) {
     val initials: String
         get() = fullName
