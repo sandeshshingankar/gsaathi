@@ -72,7 +72,6 @@ fun GSaathiLogoIcon(
         modifier = modifier.height(size),
         shape = RoundedCornerShape(10.dp),
         color = Color.White,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Image(
             painter = painterResource(id = R.drawable.gsaathi_banner_logo),
@@ -80,7 +79,7 @@ fun GSaathiLogoIcon(
             contentScale = ContentScale.FillHeight,
             modifier = Modifier
                 .height(size)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
         )
     }
 }
@@ -91,18 +90,16 @@ fun GSaathiHeroLogo(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 2.dp,
     ) {
         Image(
             painter = painterResource(id = R.drawable.gsaathi_banner_logo),
             contentDescription = stringResource(R.string.cd_gsaathi_logo),
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .height(92.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .height(88.dp)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
 }
@@ -192,69 +189,75 @@ fun BottomComposer(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
             .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 14.dp),
+            .padding(top = 6.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp),
-            shape = MaterialTheme.shapes.extraLarge, // 28.dp rounded-xl
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            tonalElevation = 1.dp,
-            shadowElevation = 1.dp,
+            shadowElevation = 2.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (pendingAttachment != null) {
                     AttachmentChip(
                         attachment = pendingAttachment,
                         onRemove = onClearAttachment,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .heightIn(min = 44.dp, max = 120.dp),
+                // Soft ice-blue input pill matching mockup
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (text.isEmpty()) {
-                        Text(
-                            text = effectivePlaceholder,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontFamily = DevanagariFontFamily,
-                            ),
-                            color = extendedColors.secondaryText,
-                        )
-                    }
-                    BasicTextField(
-                        value = text,
-                        onValueChange = onTextChange,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("composer_input"),
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontFamily = DevanagariFontFamily,
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        maxLines = 4,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(
-                            onSend = { if (canSend) onSendClick() }
-                        ),
-                    )
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .heightIn(min = 24.dp, max = 110.dp),
+                    ) {
+                        if (text.isEmpty()) {
+                            Text(
+                                text = effectivePlaceholder,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = DevanagariFontFamily,
+                                ),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                            )
+                        }
+                        BasicTextField(
+                            value = text,
+                            onValueChange = onTextChange,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("composer_input"),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontFamily = DevanagariFontFamily,
+                            ),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            maxLines = 4,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(
+                                onSend = { if (canSend) onSendClick() }
+                            ),
+                        )
+                    }
                 }
 
                 Row(
@@ -264,38 +267,46 @@ fun BottomComposer(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        IconButton(
+                        Surface(
                             onClick = onAttachClick,
                             modifier = Modifier
                                 .size(48.dp)
                                 .testTag("attach_button"),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AttachFile,
-                                contentDescription = stringResource(R.string.cd_attach_document),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AttachFile,
+                                    contentDescription = stringResource(R.string.cd_attach_document),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
-                        IconButton(
+                        Surface(
                             onClick = onVoiceClick,
                             modifier = Modifier
                                 .size(48.dp)
                                 .testTag("voice_button"),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Mic,
-                                contentDescription = stringResource(R.string.cd_voice_input),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Mic,
+                                    contentDescription = stringResource(R.string.cd_voice_input),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
 
                     val sendContainerColor = if (canSend) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
                     }
 
                     Surface(
