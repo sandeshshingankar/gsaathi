@@ -52,6 +52,22 @@ import com.example.ui.theme.LightSurface
 import com.example.ui.theme.LightUserChatBubble
 import com.example.ui.theme.LightWarning
 import com.example.ui.theme.LightWarningContainer
+import com.example.ui.theme.DarkApplyCardAccent
+import com.example.ui.theme.DarkApplyOnAccent
+import com.example.ui.theme.DarkEligibilityCardAccent
+import com.example.ui.theme.DarkEligibilityOnAccent
+import com.example.ui.theme.DarkFarmerCardAccent
+import com.example.ui.theme.DarkFarmerOnAccent
+import com.example.ui.theme.DarkScholarshipCardAccent
+import com.example.ui.theme.DarkScholarshipOnAccent
+import com.example.ui.theme.LightApplyCardAccent
+import com.example.ui.theme.LightApplyOnAccent
+import com.example.ui.theme.LightEligibilityCardAccent
+import com.example.ui.theme.LightEligibilityOnAccent
+import com.example.ui.theme.LightFarmerCardAccent
+import com.example.ui.theme.LightFarmerOnAccent
+import com.example.ui.theme.LightScholarshipCardAccent
+import com.example.ui.theme.LightScholarshipOnAccent
 import com.example.ui.theme.localizedStringsFor
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -117,6 +133,16 @@ class GSaathiAuditUnitTest {
         assertTrue("Dark secondary text on surface", contrastRatio(DarkSecondaryText, DarkSurface) >= 4.5)
         assertTrue("Dark user bubble text", contrastRatio(DarkOnUserChatBubble, DarkUserChatBubble) >= 4.5)
         assertTrue("Dark outline >= 3.0", contrastRatio(DarkOutline, DarkSurface) >= 3.0)
+
+        assertTrue("Light Scholarship card accent", contrastRatio(LightScholarshipOnAccent, LightScholarshipCardAccent) >= 4.5)
+        assertTrue("Light Farmer card accent", contrastRatio(LightFarmerOnAccent, LightFarmerCardAccent) >= 4.5)
+        assertTrue("Light Eligibility card accent", contrastRatio(LightEligibilityOnAccent, LightEligibilityCardAccent) >= 4.5)
+        assertTrue("Light Apply card accent", contrastRatio(LightApplyOnAccent, LightApplyCardAccent) >= 4.5)
+
+        assertTrue("Dark Scholarship card accent", contrastRatio(DarkScholarshipOnAccent, DarkScholarshipCardAccent) >= 4.5)
+        assertTrue("Dark Farmer card accent", contrastRatio(DarkFarmerOnAccent, DarkFarmerCardAccent) >= 4.5)
+        assertTrue("Dark Eligibility card accent", contrastRatio(DarkEligibilityOnAccent, DarkEligibilityCardAccent) >= 4.5)
+        assertTrue("Dark Apply card accent", contrastRatio(DarkApplyOnAccent, DarkApplyCardAccent) >= 4.5)
     }
 
     @Test

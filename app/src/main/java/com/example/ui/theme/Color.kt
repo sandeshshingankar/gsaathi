@@ -100,3 +100,42 @@ val DarkError = Color(0xFFFCA5A5)
 val DarkOnError = Color(0xFF5C0B0B)
 val DarkErrorContainer = Color(0xFF7F1D1D)
 val DarkOnErrorContainer = Color(0xFFFEE2E2)
+
+// Civic Tricolor Decorative Accents (non-text backdrop waves matching GSaathi identity)
+val CivicSaffronRibbon = Color(0xFFEA7600)
+val CivicGreenRibbon = Color(0xFF1B7A24)
+val CivicNavyRibbon = Color(0xFF0A366B)
+
+// Accessible Home Prompt Card Palettes (Light & Dark, >= 4.5:1 badge contrast)
+val LightScholarshipCardBg = Color(0xFFEBF2FC)
+val LightScholarshipCardAccent = Color(0xFF0A366B)
+val LightScholarshipOnAccent = Color(0xFFFFFFFF)
+
+val LightFarmerCardBg = Color(0xFFEAF6EA)
+val LightFarmerCardAccent = Color(0xFF1B7A24)
+val LightFarmerOnAccent = Color(0xFFFFFFFF)
+
+val LightEligibilityCardBg = Color(0xFFFFF1E6)
+val LightEligibilityCardAccent = Color(0xFFC2410C) // 5.18:1 with white
+val LightEligibilityOnAccent = Color(0xFFFFFFFF)
+
+val LightApplyCardBg = Color(0xFFF3EEFF)
+val LightApplyCardAccent = Color(0xFF6D28D9) // 6.79:1 with white
+val LightApplyOnAccent = Color(0xFFFFFFFF)
+
+val DarkScholarshipCardBg = Color(0xFF153661)
+val DarkScholarshipCardAccent = Color(0xFF8BB8FF)
+val DarkScholarshipOnAccent = Color(0xFF06254D)
+
+val DarkFarmerCardBg = Color(0xFF123D18)
+val DarkFarmerCardAccent = Color(0xFF7CE089)
+val DarkFarmerOnAccent = Color(0xFF00390E)
+
+val DarkEligibilityCardBg = Color(0xFF45240A)
+val DarkEligibilityCardAccent = Color(0xFFFDBA74)
+val DarkEligibilityOnAccent = Color(0xFF431407)
+
+val DarkApplyCardBg = Color(0xFF2E1A5E)
+val DarkApplyCardAccent = Color(0xFFC4B5FD)
+val DarkApplyOnAccent = Color(0xFF2E1065)
+

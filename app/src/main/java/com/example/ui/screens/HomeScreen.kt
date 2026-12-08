@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,8 +47,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +62,9 @@ import com.example.ui.components.BottomComposer
 import com.example.ui.components.GSaathiBrandLockup
 import com.example.ui.components.GSaathiHeroLogo
 import com.example.ui.components.UserInitialsAvatar
+import com.example.ui.theme.CivicGreenRibbon
+import com.example.ui.theme.CivicNavyRibbon
+import com.example.ui.theme.CivicSaffronRibbon
 import com.example.ui.theme.LocalGSaathiColors
 import com.example.ui.theme.LocalGSaathiSpacing
 import com.example.ui.theme.LocalizedUiStrings
@@ -87,21 +92,19 @@ fun HomeScreen(
     val extendedColors = LocalGSaathiColors.current
     val spacing = LocalGSaathiSpacing.current
     val scrollState = rememberScrollState()
-
-    val subtleTopWash = Brush.verticalGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.045f),
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.background,
-        )
-    )
+    val isDarkSurface = MaterialTheme.colorScheme.background.luminance() < 0.2f
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .background(subtleTopWash),
+            .background(MaterialTheme.colorScheme.background),
     ) {
+        // Subtle civic tricolor edge ribbons matching the GSaathi brand design
+        CivicTricolorBackdrop(
+            isDark = isDarkSurface,
+            modifier = Modifier.fillMaxSize(),
+        )
+
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
@@ -206,7 +209,7 @@ fun HomeScreen(
                         }
                     }
 
-                    // Four Accessible Prompt Cards (Calm alternating Navy & Teal pairs)
+                    // Four Accessible Prompt Cards (Blue, Green, Orange, Violet matching GSaathi identity)
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -219,9 +222,9 @@ fun HomeScreen(
                         ) {
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.School,
-                                containerColor = extendedColors.navyCardBg,
-                                accentColor = extendedColors.navyCardAccent,
-                                onAccentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = extendedColors.scholarshipCardBg,
+                                accentColor = extendedColors.scholarshipCardAccent,
+                                onAccentColor = extendedColors.scholarshipOnAccent,
                                 label = strings.promptScholarships,
                                 onClick = { onSuggestionClick(strings.promptScholarships) },
                                 modifier = Modifier
@@ -231,9 +234,9 @@ fun HomeScreen(
                             )
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.Agriculture,
-                                containerColor = extendedColors.tealCardBg,
-                                accentColor = extendedColors.tealCardAccent,
-                                onAccentColor = MaterialTheme.colorScheme.onSecondary,
+                                containerColor = extendedColors.farmerCardBg,
+                                accentColor = extendedColors.farmerCardAccent,
+                                onAccentColor = extendedColors.farmerOnAccent,
                                 label = strings.promptFarmers,
                                 onClick = { onSuggestionClick(strings.promptFarmers) },
                                 modifier = Modifier
@@ -250,9 +253,9 @@ fun HomeScreen(
                         ) {
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.FactCheck,
-                                containerColor = extendedColors.tealCardBg,
-                                accentColor = extendedColors.tealCardAccent,
-                                onAccentColor = MaterialTheme.colorScheme.onSecondary,
+                                containerColor = extendedColors.eligibilityCardBg,
+                                accentColor = extendedColors.eligibilityCardAccent,
+                                onAccentColor = extendedColors.eligibilityOnAccent,
                                 label = strings.promptEligibility,
                                 onClick = { onSuggestionClick(strings.promptEligibility) },
                                 modifier = Modifier
@@ -262,9 +265,9 @@ fun HomeScreen(
                             )
                             PromptSuggestionCard(
                                 icon = Icons.Outlined.Description,
-                                containerColor = extendedColors.navyCardBg,
-                                accentColor = extendedColors.navyCardAccent,
-                                onAccentColor = MaterialTheme.colorScheme.onPrimary,
+                                containerColor = extendedColors.applyCardBg,
+                                accentColor = extendedColors.applyCardAccent,
+                                onAccentColor = extendedColors.applyOnAccent,
                                 label = strings.promptApply,
                                 onClick = { onSuggestionClick(strings.promptApply) },
                                 modifier = Modifier
@@ -285,6 +288,58 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CivicTricolorBackdrop(
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val waveAlpha = if (isDark) 0.42f else 0.85f
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // Top-right soft saffron & green tricolor curve matching design mockup
+        val saffronTop = Path().apply {
+            moveTo(w * 0.42f, h * 0.14f)
+            quadraticTo(w * 0.72f, h * 0.21f, w, h * 0.085f)
+            lineTo(w, h * 0.125f)
+            quadraticTo(w * 0.72f, h * 0.23f, w * 0.42f, h * 0.14f)
+            close()
+        }
+        drawPath(path = saffronTop, color = CivicSaffronRibbon.copy(alpha = waveAlpha))
+
+        val greenTop = Path().apply {
+            moveTo(w * 0.40f, h * 0.14f)
+            quadraticTo(w * 0.72f, h * 0.235f, w, h * 0.14f)
+            lineTo(w, h * 0.165f)
+            quadraticTo(w * 0.71f, h * 0.248f, w * 0.40f, h * 0.14f)
+            close()
+        }
+        drawPath(path = greenTop, color = CivicGreenRibbon.copy(alpha = waveAlpha))
+
+        // Bottom tricolor wave (saffron + deep navy anchor)
+        val saffronBottom = Path().apply {
+            moveTo(0f, h * 0.968f)
+            quadraticTo(w * 0.30f, h * 0.948f, w * 0.60f, h * 0.978f)
+            quadraticTo(w * 0.84f, h * 0.992f, w, h * 0.964f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(path = saffronBottom, color = CivicSaffronRibbon.copy(alpha = waveAlpha))
+
+        val navyBottom = Path().apply {
+            moveTo(0f, h * 0.980f)
+            quadraticTo(w * 0.35f, h * 0.964f, w * 0.68f, h * 0.988f)
+            quadraticTo(w * 0.88f, h * 0.996f, w, h * 0.976f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(path = navyBottom, color = CivicNavyRibbon.copy(alpha = if (isDark) 0.55f else 0.92f))
     }
 }
 

@@ -148,35 +148,32 @@ fun GSaathiSymbol(
 }
 
 /**
- * Compact header lockup combining GSaathiSymbol + crisp wordmark for top bar & drawer.
+ * Header lockup featuring the user's official GSaathi banner logo cleanly in top bars & drawer.
  */
 @Composable
 fun GSaathiBrandLockup(
     contentDescriptionText: String,
     modifier: Modifier = Modifier,
-    symbolSize: Dp = 32.dp,
+    symbolSize: Dp = 36.dp,
 ) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Surface(
+        modifier = modifier.height(symbolSize),
+        shape = RoundedCornerShape(10.dp),
+        color = Color.White,
     ) {
-        GSaathiSymbol(
-            contentDescriptionText = contentDescriptionText,
-            size = symbolSize,
-        )
-        Text(
-            text = "GSaathi",
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
+        Image(
+            painter = painterResource(id = R.drawable.gsaathi_banner_logo),
+            contentDescription = contentDescriptionText,
+            contentScale = ContentScale.FillHeight,
+            modifier = Modifier
+                .height(symbolSize)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
         )
     }
 }
 
 /**
- * Hero wordmark card used exclusively on the Home welcome surface so the full GSaathi artwork
- * stays clear, sharp, and proportionate in both light and dark themes.
+ * Hero wordmark used on the Home welcome surface showcasing the official GSaathi logo artwork.
  */
 @Composable
 fun GSaathiHeroLogo(
@@ -185,18 +182,16 @@ fun GSaathiHeroLogo(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
     ) {
         Image(
             painter = painterResource(id = R.drawable.gsaathi_banner_logo),
             contentDescription = contentDescriptionText,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .height(82.dp)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .height(92.dp)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }

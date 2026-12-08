@@ -17,3 +17,14 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+.aistudio/
+.build-outputs/
+app/build/
+app/debug.keystore
+debug.keystore.base64
+*.db
+*.sqlite3
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
